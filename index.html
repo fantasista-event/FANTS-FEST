@@ -1624,70 +1624,60 @@
             if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                 const cred = await signInWithCustomToken(auth, __initial_auth_token);
                 return cred.user;
-            } else {
+            }
+            try {
                 const cred = await signInAnonymously(auth);
                 return cred.user;
+            } catch (anonErr) {
+                // Jika Anonymous Auth belum diaktifkan di Firebase Console, lanjutkan dengan Email/Password Auth
+                console.warn('Anonymous auth tidak aktif, beralih ke Email/Password Auth:', anonErr.code);
+                return null;
             }
         }
 
         // ==========================================
         // AUTHENTICATION HANDLERS
         // ==========================================
-        window.switchAuthTab = (mode) => {
-            authMode = mode;
-            const tabLogin = document.getElementById('tab-login');
-            const tabRegister = document.getElementById('tab-register');
-            const submitBtn = document.getElementById('auth-submit-btn');
-
-            if (mode === 'login') {
-                tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition';
-                tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-700 transition';
-                submitBtn.innerHTML = '<span>Masuk ke Sistem</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
-            } else {
-                tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition';
-                tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-700 transition';
-                submitBtn.innerHTML = '<span>Daftar Akun Baru</span><i data-lucide="user-plus" class="w-4 h-4"></i>';
-            }
-            lucide.createIcons();
-        };
-
-        window.loginAsAdminPreset = () => {
-            switchAuthTab('login');
-            document.getElementById('auth-email').value = ADMIN_EMAIL;
-            document.getElementById('auth-password').value = ADMIN_PASS;
-            document.getElementById('auth-form').dispatchEvent(new Event('submit'));
-        };
-
+// ... existing code ... -->
         document.getElementById('auth-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const email = document.getElementById('auth-email').value.trim().toLowerCase();
             const password = document.getElementById('auth-password').value;
 
             try {
-                const fbUser = await ensureFirebaseAuth();
-                currentUser = fbUser;
+                let fbUser = await ensureFirebaseAuth();
                 const accKey = generateAccountKey(email);
                 const passHash = await hashPassword(password);
-                const accRef = sharedDoc('accounts', accKey);
 
                 if (authMode === 'register') {
                     if (email === ADMIN_EMAIL) {
                         showToast('Email admin sudah terdaftar secara bawaan.', 'warning');
                         return;
                     }
+                    // Daftarkan ke Firebase Auth terlebih dahulu agar mendapatkan sesi terautentikasi
+                    try {
+                        const createdCred = await createUserWithEmailAndPassword(auth, email, password);
+                        fbUser = createdCred.user;
+                    } catch (fbAuthErr) {
+                        if (fbAuthErr.code === 'auth/email-already-in-use') {
+                            try {
+                                const signCred = await signInWithEmailAndPassword(auth, email, password);
+                                fbUser = signCred.user;
+                            } catch (e2) {}
+                        } else if (fbAuthErr.code === 'auth/operation-not-allowed' || fbAuthErr.code === 'auth/admin-restricted-operation') {
+                            throw new Error('Aktifkan "Email/Password" di Firebase Console > Authentication > Sign-in method dan tambahkan domain github.io ke Authorized domains.');
+                        } else {
+                            throw fbAuthErr;
+                        }
+                    }
+
+                    currentUser = fbUser || auth.currentUser;
+                    const accRef = sharedDoc('accounts', accKey);
                     const existing = await getDoc(accRef);
                     if (existing.exists()) {
                         showToast('Alamat Gmail ini sudah terdaftar. Silakan masuk.', 'error');
                         return;
                     }
-                    try {
-                        await createUserWithEmailAndPassword(auth, email, password);
-                    } catch (fbAuthErr) {
-                        if (fbAuthErr.code !== 'auth/email-already-in-use') {
-                            console.warn('Info Firebase Auth:', fbAuthErr.code);
-                        }
-                    }
-                    await ensureFirebaseAuth();
                     await setDoc(accRef, {
                         email,
                         passwordHash: passHash,
@@ -1702,6 +1692,23 @@
 
                 // Login Flow: Super Admin
                 if (email === ADMIN_EMAIL && password === ADMIN_PASS) {
+                    if (!fbUser && !auth.currentUser) {
+                        try {
+                            const adminCred = await signInWithEmailAndPassword(auth, email, password);
+                            fbUser = adminCred.user;
+                        } catch (err) {
+                            try {
+                                const createdAdmin = await createUserWithEmailAndPassword(auth, email, password);
+                                fbUser = createdAdmin.user;
+                            } catch (e2) {
+                                if (e2.code === 'auth/operation-not-allowed' || e2.code === 'auth/admin-restricted-operation') {
+                                    throw new Error('Aktifkan "Email/Password" & "Anonymous" di Firebase Console > Authentication > Sign-in method.');
+                                }
+                            }
+                        }
+                    }
+                    currentUser = fbUser || auth.currentUser;
+                    const accRef = sharedDoc('accounts', accKey);
                     const adminSnap = await getDoc(accRef);
                     if (!adminSnap.exists()) {
                         await setDoc(accRef, {
@@ -1714,12 +1721,28 @@
                     }
                     activeAccountEmail = email;
                     localStorage.setItem('sipbola_active_email', email);
-                    enterApplication(fbUser.uid, email, 'admin');
+                    enterApplication(currentUser?.uid || 'admin', email, 'admin');
                     showToast('Selamat datang, Super Admin!');
                     return;
                 }
 
                 // Login Flow: User / Manajer Tim
+                if (!fbUser && !auth.currentUser) {
+                    try {
+                        const cred = await signInWithEmailAndPassword(auth, email, password);
+                        fbUser = cred.user;
+                    } catch (err) {
+                        if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+                            try {
+                                const created = await createUserWithEmailAndPassword(auth, email, password);
+                                fbUser = created.user;
+                            } catch (e2) {}
+                        }
+                    }
+                }
+                currentUser = fbUser || auth.currentUser;
+
+                const accRef = sharedDoc('accounts', accKey);
                 const accSnap = await getDoc(accRef);
                 if (!accSnap.exists()) {
                     showToast('Akun Gmail belum terdaftar. Silakan daftar terlebih dahulu.', 'error');
@@ -1737,18 +1760,6 @@
                     } catch (err) {
                         isPasswordValid = false;
                     }
-                } else {
-                    try {
-                        const cred = await signInWithEmailAndPassword(auth, email, password);
-                        currentUser = cred.user;
-                    } catch (err) {
-                        if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
-                            try {
-                                const created = await createUserWithEmailAndPassword(auth, email, password);
-                                currentUser = created.user;
-                            } catch (e2) {}
-                        }
-                    }
                 }
 
                 if (!isPasswordValid) {
@@ -1762,7 +1773,7 @@
 
                 activeAccountEmail = email;
                 localStorage.setItem('sipbola_active_email', email);
-                enterApplication(currentUser.uid, email, accData.role || 'user');
+                enterApplication(currentUser?.uid || accKey, email, accData.role || 'user');
                 showToast('Berhasil masuk ke sistem!');
             } catch (err) {
                 console.error('Auth error:', err);
