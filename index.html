@@ -39,6 +39,26 @@
                 size: A4 portrait;
                 margin: 8mm;
             }
+            /* Optimalisasi Grid Cetak ID Card B2 di Kertas A4 (2 kolom x 2 baris per halaman) */
+            #print-area #idcard-print-container {
+                display: grid !important;
+                grid-template-columns: repeat(2, 85mm) !important;
+                gap: 8mm !important;
+                justify-content: center !important;
+            }
+            #print-area #idcard-print-container > div {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                box-shadow: none !important;
+            }
+            #print-area #pengesahan-document,
+            #print-area #dsp-document {
+                box-shadow: none !important;
+                border: none !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 4mm !important;
+            }
         }
         /* Custom Scrollbar */
         ::-webkit-scrollbar {
@@ -147,30 +167,27 @@
     </div>
 
     <!-- MODAL: PENGATURAN FIREBASE CONFIG -->
-    <script type="module">
-  // Import the functions you need from the SDKs you need
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
-  // TODO: Add SDKs for Firebase products that you want to use
-  // https://firebase.google.com/docs/web/setup#available-libraries
-
-  // Your web app's Firebase configuration
-  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-  const firebaseConfig = {
-    apiKey: "AIzaSyCGd_vMXV1YO2Abue8RNS75XK6eE4NwVwY",
-    authDomain: "fantasista-event.firebaseapp.com",
-    projectId: "fantasista-event",
-    storageBucket: "fantasista-event.firebasestorage.app",
-    messagingSenderId: "676109675519",
-    appId: "1:676109675519:web:7c7ecadcbae76b87b595ca",
-    measurementId: "G-2CX86G45V9"
-  };
-
-  // Initialize Firebase
-  const app = initializeApp(firebaseConfig);
-  const analytics = getAnalytics(app);
-</script>
-                
+    <div id="firebase-config-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i>
+                    Konfigurasi Koneksi Firebase
+                </h3>
+                <button type="button" onclick="closeFirebaseConfigModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+                Sistem sudah terhubung otomatis dengan project <strong>fantasista-event</strong>. Jika ingin mengganti ke project lain, tempelkan objek <code class="bg-slate-100 px-1.5 py-0.5 rounded text-emerald-700">firebaseConfig</code> di bawah ini:
+            </p>
+            <textarea id="firebase-config-input" rows="8" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "project-anda.firebaseapp.com",
+  "projectId": "project-anda",
+  "storageBucket": "project-anda.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abcdef"
 }' class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
             <div class="flex justify-end gap-2 mt-4">
                 <button type="button" onclick="closeFirebaseConfigModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
@@ -746,8 +763,8 @@
                             <option value="OFFICIAL">Hanya Official</option>
                         </select>
                         <button type="button" onclick="printSection('idcard-print-container')" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
-                            <i data-lucide="download" class="w-4 h-4"></i>
-                            Cetak / Download B2 PDF
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            Cetak / Simpan PDF (A4)
                         </button>
                     </div>
                 </div>
@@ -776,8 +793,8 @@
                         </select>
                         <input type="text" id="tournament-name-input" oninput="updateTournamentTitle()" placeholder="Atau ketik nama turnamen..." class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
                         <button type="button" onclick="printSection('pengesahan-document')" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
-                            <i data-lucide="download" class="w-4 h-4"></i>
-                            Cetak / Download Pengesahan
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            Cetak / Simpan PDF (A4)
                         </button>
                     </div>
                 </div>
@@ -834,6 +851,7 @@
                                     <td class="border border-slate-400 py-1.5 px-2">Jabatan</td>
                                     <td class="border border-slate-400 py-1.5 px-2">Lisensi / NIK</td>
                                     <td class="border border-slate-400 py-1.5 px-2">No. Telepon</td>
+                                    <td class="border border-slate-400 py-1.5 px-2 w-28">Status Verifikasi</td>
                                 </tr>
                             </thead>
                             <tbody id="doc-table-officials"></tbody>
@@ -847,9 +865,10 @@
                                     <td class="border border-slate-400 py-1.5 px-2 w-10">No</td>
                                     <td class="border border-slate-400 py-1.5 px-2 w-14">No. Pgg</td>
                                     <td class="border border-slate-400 py-1.5 px-2">Nama Lengkap Pemain</td>
-                                    <td class="border border-slate-400 py-1.5 px-2 w-16">Posisi</td>
-                                    <td class="border border-slate-400 py-1.5 px-2 w-28">Tanggal Lahir</td>
-                                    <td class="border border-slate-400 py-1.5 px-2 w-36">NIK / NISN</td>
+                                    <td class="border border-slate-400 py-1.5 px-2 w-14">Posisi</td>
+                                    <td class="border border-slate-400 py-1.5 px-2 w-24">Tanggal Lahir</td>
+                                    <td class="border border-slate-400 py-1.5 px-2 w-32">NIK / NISN</td>
+                                    <td class="border border-slate-400 py-1.5 px-2 w-28">Status Verifikasi</td>
                                 </tr>
                             </thead>
                             <tbody id="doc-table-players"></tbody>
@@ -1005,6 +1024,33 @@
     <div id="print-area" class="hidden"></div>
 
     <!-- ========================================== -->
+    <!-- MODAL: PRATINJAU DOKUMEN PEMAIN (ADMIN)    -->
+    <!-- ========================================== -->
+    <div id="doc-preview-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl border border-slate-200 flex flex-col max-h-[90vh]">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-5 h-5 text-blue-600"></i>
+                    <span id="doc-preview-modal-title">Dokumen Identitas Pemain</span>
+                </h3>
+                <button type="button" onclick="closeDocPreviewModal()" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="flex-1 overflow-auto flex items-center justify-center bg-slate-100 rounded-xl p-3">
+                <img id="doc-preview-modal-img" src="" alt="Dokumen Pemain" class="max-w-full max-h-[68vh] object-contain rounded-lg shadow-sm">
+            </div>
+            <div class="flex justify-end gap-2 pt-4 mt-3 border-t border-slate-100">
+                <a id="doc-preview-download-link" href="#" download="dokumen-pemain.jpg" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 transition flex items-center gap-1.5">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    Unduh Gambar
+                </a>
+                <button type="button" onclick="closeDocPreviewModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
     <!-- MODAL: ADMIN DETAIL LENGKAP PER TIM        -->
     <!-- ========================================== -->
     <div id="admin-team-detail-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
@@ -1083,6 +1129,7 @@
                                 <th class="py-2.5 px-3">Posisi</th>
                                 <th class="py-2.5 px-3">Tgl Lahir</th>
                                 <th class="py-2.5 px-3">NIK / NISN</th>
+                                <th class="py-2.5 px-3">Dokumen</th>
                                 <th class="py-2.5 px-3">Status</th>
                                 <th class="py-2.5 px-3 text-right">Verifikasi Admin</th>
                             </tr>
@@ -1229,12 +1276,23 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Upload Foto Pemain dari Galeri (Opsional)</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Upload Foto Pemain</label>
                     <div class="flex items-center gap-3">
                         <img id="player-photo-preview" src="https://placehold.co/80x80/e2e8f0/475569?text=FOTO" class="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-slate-50 shrink-0">
                         <div class="flex-1">
                             <input type="file" id="player-photo-file" accept="image/*" onchange="handleImageUpload(this, 'player-photo', 'player-photo-preview')" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer">
                             <input type="hidden" id="player-photo">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Upload Dokumen (KIA/RAPORT/IJAZAH/PASPOR)</label>
+                    <div class="flex items-center gap-3">
+                        <img id="player-doc-preview" src="https://placehold.co/80x80/f1f5f9/64748b?text=DOK" class="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-slate-50 shrink-0">
+                        <div class="flex-1">
+                            <input type="file" id="player-doc-file" accept="image/*" onchange="handleImageUpload(this, 'player-doc', 'player-doc-preview')" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
+                            <input type="hidden" id="player-doc">
                         </div>
                     </div>
                 </div>
@@ -1334,12 +1392,12 @@
         const BRAND_LOGO_URL = 'https://drive.google.com/thumbnail?id=1RLL4NR8ObpGaor2gAy-667cNkuiqpFCS&sz=w400';
 
         const defaultFirebaseConfig = {
-            apiKey: "MASUKKAN_API_KEY_ANDA",
-            authDomain: "MASUKKAN_AUTH_DOMAIN_ANDA",
-            projectId: "MASUKKAN_PROJECT_ID_ANDA",
-            storageBucket: "MASUKKAN_STORAGE_BUCKET_ANDA",
-            messagingSenderId: "MASUKKAN_SENDER_ID_ANDA",
-            appId: "MASUKKAN_APP_ID_ANDA"
+            apiKey: "AIzaSyCGd_vMXV1YO2Abue8RNS75XK6eE4NwVwY",
+            authDomain: "fantasista-event.firebaseapp.com",
+            projectId: "fantasista-event",
+            storageBucket: "fantasista-event.firebasestorage.app",
+            messagingSenderId: "676109675519",
+            appId: "1:676109675519:web:7c7ecadcbae76b87b595ca"
         };
 
         let savedLocalConfig = null;
@@ -1573,7 +1631,7 @@
         }
 
         // ==========================================
-        // AUTHENTICATION HANDLERS (FIXED FIREBASE AUTH SYNC)
+        // AUTHENTICATION HANDLERS
         // ==========================================
         window.switchAuthTab = (mode) => {
             authMode = mode;
@@ -1622,7 +1680,6 @@
                         showToast('Alamat Gmail ini sudah terdaftar. Silakan masuk.', 'error');
                         return;
                     }
-                    // Daftarkan ke Firebase Auth jika belum ada, lalu simpan metadata di Firestore
                     try {
                         await createUserWithEmailAndPassword(auth, email, password);
                     } catch (fbAuthErr) {
@@ -1670,7 +1727,6 @@
                 }
                 const accData = accSnap.data();
 
-                // Verifikasi kecocokan sandi (mendukung hash Firestore maupun Firebase Auth)
                 let isPasswordValid = (accData.passwordHash === passHash);
                 if (!isPasswordValid) {
                     try {
@@ -1682,7 +1738,6 @@
                         isPasswordValid = false;
                     }
                 } else {
-                    // Pastikan sesi Firebase Auth juga tersinkronisasi jika akun dibuat dari Admin Panel
                     try {
                         const cred = await signInWithEmailAndPassword(auth, email, password);
                         currentUser = cred.user;
@@ -2118,7 +2173,7 @@
             document.getElementById('modal-team-player-count').textContent = entry.players.length;
             const playBody = document.getElementById('modal-team-players-body');
             playBody.innerHTML = entry.players.length === 0
-                ? `<tr><td colspan="7" class="py-4 text-center text-slate-400">Belum ada data pemain</td></tr>`
+                ? `<tr><td colspan="8" class="py-4 text-center text-slate-400">Belum ada data pemain</td></tr>`
                 : entry.players.sort((a, b) => (Number(a.number) || 999) - (Number(b.number) || 999)).map(p => `
                     <tr>
                         <td class="py-2 px-3 font-bold text-emerald-700">${p.number ? '#' + p.number : '-'}</td>
@@ -2126,6 +2181,11 @@
                         <td class="py-2 px-3 font-bold">${p.position}</td>
                         <td class="py-2 px-3">${p.dob}</td>
                         <td class="py-2 px-3 font-mono">${p.nik}</td>
+                        <td class="py-2 px-3">
+                            ${p.docUrl
+                                ? `<button type="button" onclick="previewPlayerDoc('${p.docUrl}', '${p.name.replace(/'/g, "\\'")}')" class="px-2 py-0.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded text-[10px] font-bold underline">Lihat Dokumen</button>`
+                                : `<span class="text-slate-400 text-[10px]">Tidak ada</span>`}
+                        </td>
                         <td class="py-2 px-3">
                             ${p.verified
                                 ? `<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">✓ Sah</span>`
@@ -2620,10 +2680,10 @@
                     <td class="py-3.5 px-4 font-extrabold text-emerald-700 text-base">${numLabel}</td>
                     <td class="py-3.5 px-4">
                         <div class="flex items-center gap-3">
-                            <img src="${photoUrl}" onerror="this.src='https://placehold.co/80x80/059669/ffffff?text=${encodeURIComponent(avatarText)}'" class="w-9 h-9 rounded-full object-cover border border-slate-200">
+                            <img src="${photoUrl}" onerror="this.src='https://placehold.co/80x80/059669/ffffff?text=${encodeURIComponent(avatarText)}'" class="w-9 h-9 rounded-full object-cover object-top border border-slate-200">
                             <div>
                                 <p class="font-bold text-slate-900">${p.name}</p>
-                                <p class="text-[11px] text-slate-400">NIK: ${p.nik} ${p.physique ? '• ' + p.physique : ''}</p>
+                                <p class="text-[11px] text-slate-400">NIK: ${p.nik} ${p.physique ? '• ' + p.physique : ''} ${p.docUrl ? '• <span class="text-blue-600 font-semibold">✓ Dokumen</span>' : ''}</p>
                             </div>
                         </div>
                     </td>
@@ -2662,6 +2722,8 @@
             }
             document.getElementById('player-photo').value = '';
             document.getElementById('player-photo-preview').src = 'https://placehold.co/80x80/e2e8f0/475569?text=FOTO';
+            document.getElementById('player-doc').value = '';
+            document.getElementById('player-doc-preview').src = 'https://placehold.co/80x80/f1f5f9/64748b?text=DOK';
             document.getElementById('player-modal-title').textContent = 'Tambah Pemain Baru';
             document.getElementById('player-modal').classList.remove('hidden');
         };
@@ -2684,8 +2746,32 @@
             document.getElementById('player-physique').value = p.physique || '';
             document.getElementById('player-photo').value = p.photo || '';
             document.getElementById('player-photo-preview').src = p.photo || 'https://placehold.co/80x80/e2e8f0/475569?text=FOTO';
+            document.getElementById('player-doc').value = p.docUrl || '';
+            document.getElementById('player-doc-preview').src = p.docUrl || 'https://placehold.co/80x80/f1f5f9/64748b?text=DOK';
             document.getElementById('player-modal-title').textContent = 'Edit Data Pemain';
             document.getElementById('player-modal').classList.remove('hidden');
+        };
+
+        window.previewPlayerDoc = (docUrl, playerName) => {
+            const modal = document.getElementById('doc-preview-modal');
+            const titleEl = document.getElementById('doc-preview-modal-title');
+            const imgEl = document.getElementById('doc-preview-modal-img');
+            const dlLink = document.getElementById('doc-preview-download-link');
+            if (!modal || !imgEl) return;
+
+            titleEl.textContent = `Dokumen Identitas: ${playerName}`;
+            imgEl.src = docUrl;
+            if (dlLink) {
+                dlLink.href = docUrl;
+                dlLink.download = `Dokumen_${playerName.replace(/\s+/g, '_')}.jpg`;
+            }
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeDocPreviewModal = () => {
+            const modal = document.getElementById('doc-preview-modal');
+            if (modal) modal.classList.add('hidden');
         };
 
         document.getElementById('form-player').addEventListener('submit', async (e) => {
@@ -2705,7 +2791,8 @@
                 dob: document.getElementById('player-dob').value,
                 nik: document.getElementById('player-nik').value.trim(),
                 physique: document.getElementById('player-physique').value.trim(),
-                photo: document.getElementById('player-photo').value.trim()
+                photo: document.getElementById('player-photo').value.trim(),
+                docUrl: document.getElementById('player-doc').value.trim()
             };
             try {
                 const colRef = sharedCol(`${accKey}_players`);
@@ -2984,9 +3071,11 @@
                     <div class="px-4 py-3 text-center flex-1 flex flex-col items-center justify-center">
                         <div class="flex items-center gap-1.5 mb-2.5">
                             <span class="px-3 py-0.5 ${c.badgeColor} text-white text-[10px] font-bold tracking-wider rounded-full uppercase">${c.type}</span>
-                            ${c.verified ? `<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[9px] font-extrabold rounded-full uppercase">✓ SAH</span>` : ''}
+                            ${c.verified
+                                ? `<span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-extrabold rounded-full uppercase">✓ TERVERIFIKASI SAH</span>`
+                                : `<span class="px-2.5 py-0.5 bg-amber-100 text-amber-800 border border-amber-300 text-[9px] font-extrabold rounded-full uppercase">⏳ BELUM VERIFIKASI</span>`}
                         </div>
-                        <img src="${c.photo}" onerror="this.src='https://placehold.co/150x180/e2e8f0/475569?text=FOTO'" class="w-28 h-36 object-cover rounded-xl border-2 border-slate-300 shadow-xs mb-2.5">
+                        <img src="${c.photo}" onerror="this.src='https://placehold.co/150x180/e2e8f0/475569?text=FOTO'" class="w-28 h-36 object-cover object-top rounded-xl border-2 border-slate-300 shadow-xs mb-2.5">
                         <h4 class="font-extrabold text-slate-900 text-sm uppercase leading-tight line-clamp-2">${c.name}</h4>
                         <p class="text-xs font-bold text-emerald-700 mt-1">${c.sub}</p>
                         <div class="w-full mt-2.5 pt-2 border-t border-slate-200 text-[10px] text-slate-600 space-y-0.5">
@@ -2997,8 +3086,10 @@
 
                     <!-- Footer ID Card B2 -->
                     <div class="bg-slate-900 px-3 py-2 text-center flex items-center justify-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                        <p class="text-[9px] font-extrabold text-amber-400 tracking-widest uppercase">KARTU PESERTA RESMI • B2</p>
+                        <span class="w-2 h-2 rounded-full ${c.verified ? 'bg-emerald-400' : 'bg-amber-400'}"></span>
+                        <p class="text-[9px] font-extrabold ${c.verified ? 'text-emerald-400' : 'text-amber-400'} tracking-widest uppercase">
+                            ${c.verified ? 'STATUS: SAH / TERVERIFIKASI' : 'STATUS: MENUNGGU VERIFIKASI'}
+                        </p>
                     </div>
                 </div>
             `).join('');
@@ -3043,7 +3134,7 @@
             const docOffBody = document.getElementById('doc-table-officials');
             if (docOffBody) {
                 if (officialsList.length === 0) {
-                    docOffBody.innerHTML = `<tr><td colspan="5" class="border border-slate-400 py-2 text-center text-slate-400">Belum ada data official</td></tr>`;
+                    docOffBody.innerHTML = `<tr><td colspan="6" class="border border-slate-400 py-2 text-center text-slate-400">Belum ada data official</td></tr>`;
                 } else {
                     docOffBody.innerHTML = officialsList.map((o, idx) => `
                         <tr>
@@ -3052,6 +3143,9 @@
                             <td class="border border-slate-400 py-1 px-2">${o.role}</td>
                             <td class="border border-slate-400 py-1 px-2 text-center">${o.license || '-'}</td>
                             <td class="border border-slate-400 py-1 px-2 text-center">${o.phone || '-'}</td>
+                            <td class="border border-slate-400 py-1 px-2 text-center font-bold ${o.verified ? 'text-emerald-700' : 'text-amber-700'}">
+                                ${o.verified ? '✓ TERVERIFIKASI' : 'BELUM VERIFIKASI'}
+                            </td>
                         </tr>
                     `).join('');
                 }
@@ -3064,7 +3158,7 @@
                     : playersList;
 
                 if (filteredPlayers.length === 0) {
-                    docPlayBody.innerHTML = `<tr><td colspan="6" class="border border-slate-400 py-2 text-center text-slate-400">Belum ada data pemain untuk tim ini</td></tr>`;
+                    docPlayBody.innerHTML = `<tr><td colspan="7" class="border border-slate-400 py-2 text-center text-slate-400">Belum ada data pemain untuk tim ini</td></tr>`;
                 } else {
                     docPlayBody.innerHTML = filteredPlayers.map((p, idx) => `
                         <tr>
@@ -3074,10 +3168,35 @@
                             <td class="border border-slate-400 py-1 px-2 text-center font-bold">${p.position}</td>
                             <td class="border border-slate-400 py-1 px-2 text-center">${p.dob}</td>
                             <td class="border border-slate-400 py-1 px-2 text-center font-mono">${p.nik}</td>
+                            <td class="border border-slate-400 py-1 px-2 text-center font-bold ${p.verified ? 'text-emerald-700' : 'text-amber-700'}">
+                                ${p.verified ? '✓ TERVERIFIKASI' : 'BELUM VERIFIKASI'}
+                            </td>
                         </tr>
                     `).join('');
                 }
             }
+        };
+
+        window.printSection = (elementId) => {
+            const source = document.getElementById(elementId);
+            const printArea = document.getElementById('print-area');
+            if (!source || !printArea) return;
+
+            const originalTitle = document.title;
+            if (elementId === 'idcard-print-container') {
+                document.title = `ID_Card_B2_${(teamProfile.name || 'Tim').replace(/\s+/g, '_')}_A4`;
+            } else if (elementId === 'pengesahan-document') {
+                document.title = `Lembar_Pengesahan_${(teamProfile.name || 'Tim').replace(/\s+/g, '_')}_A4`;
+            }
+
+            printArea.innerHTML = source.outerHTML;
+            printArea.classList.remove('hidden');
+            setTimeout(() => {
+                window.print();
+                printArea.classList.add('hidden');
+                printArea.innerHTML = '';
+                document.title = originalTitle;
+            }, 150);
         };
 
         window.printSection = (elementId) => {
