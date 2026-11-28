@@ -39,7 +39,7 @@
                 size: A4 portrait;
                 margin: 8mm;
             }
-            /* Optimalisasi Grid Cetak ID Card B2 di Kertas A4 (2 kolom x 2 baris per halaman) */
+            /* Optimalisasi Grid Cetak ID Card B2 di Kertas A4 (2 kolom per baris) */
             #print-area #idcard-print-container {
                 display: grid !important;
                 grid-template-columns: repeat(2, 85mm) !important;
@@ -278,6 +278,10 @@
                 <button type="button" onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-600 hover:text-white border border-red-100 transition">
                     <i data-lucide="log-out" class="w-4 h-4"></i>
                     <span>Keluar Akun</span>
+                </button>
+                <button type="button" onclick="exitWebsite()" class="mt-2 w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-200 transition">
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                    <span>Keluar dari Situs Web</span>
                 </button>
             </div>
         </aside>
@@ -570,12 +574,13 @@
                                     <th class="py-3.5 px-4">Tim Terdaftar</th>
                                     <th class="py-3.5 px-4">Posisi</th>
                                     <th class="py-3.5 px-4">Tgl Lahir</th>
+                                    <th class="py-3.5 px-4">Dokumen</th>
                                     <th class="py-3.5 px-4">Status</th>
                                     <th class="py-3.5 px-4 text-right">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="table-players" class="divide-y divide-slate-100 text-sm">
-                                <tr><td colspan="7" class="py-8 text-center text-slate-400">Memuat data pemain...</td></tr>
+                                <tr><td colspan="8" class="py-8 text-center text-slate-400">Memuat data pemain...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -593,7 +598,7 @@
                     </div>
                     <button type="button" onclick="printSection('dsp-document')" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2 self-start sm:self-auto">
                         <i data-lucide="printer" class="w-4 h-4"></i>
-                        Cetak / Download DSP
+                        Cetak / Simpan PDF (A4)
                     </button>
                 </div>
 
@@ -751,7 +756,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h1 class="text-2xl font-bold text-slate-900">Generator ID Card Peserta (Ukuran B2)</h1>
-                        <p class="text-sm text-slate-500">Standar ukuran ID Card B2 (85 mm × 124 mm). Pilih tim untuk dicetak atau diunduh PDF.</p>
+                        <p class="text-sm text-slate-500">Standar ukuran ID Card B2 (85 mm × 124 mm). Cetak atau simpan sebagai PDF A4.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
                         <select id="idcard-team-select" onchange="renderIdCards()" class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-emerald-800 focus:ring-2 focus:ring-emerald-500 outline-none">
@@ -782,7 +787,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h1 class="text-2xl font-bold text-slate-900">Lembar Pengesahan Tim</h1>
-                        <p class="text-sm text-slate-500">Pilih tim yang akan dicetak / didownload lembar pengesahannya.</p>
+                        <p class="text-sm text-slate-500">Pilih tim yang akan dicetak atau disimpan sebagai PDF A4.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
                         <select id="pengesahan-team-select" onchange="renderPengesahan()" class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-emerald-800 focus:ring-2 focus:ring-emerald-500 outline-none">
@@ -833,10 +838,10 @@
                             </tr>
                             <tr>
                                 <td class="py-1 font-semibold">Manajer Tim</td>
-                                <td class="py-1">:</td>
+                                <td class="w-4 py-1">:</td>
                                 <td class="py-1" id="doc-info-manager">-</td>
-                                <td class="py-1 font-semibold">Kategori Usia</td>
-                                <td class="py-1">:</td>
+                                <td class="w-36 py-1 font-semibold">Kategori Usia</td>
+                                <td class="w-4 py-1">:</td>
                                 <td class="py-1" id="doc-info-category">-</td>
                             </tr>
                         </table>
@@ -1278,7 +1283,7 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Upload Foto Pemain</label>
                     <div class="flex items-center gap-3">
-                        <img id="player-photo-preview" src="https://placehold.co/80x80/e2e8f0/475569?text=FOTO" class="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-slate-50 shrink-0">
+                        <img id="player-photo-preview" src="https://placehold.co/80x80/e2e8f0/475569?text=FOTO" class="w-12 h-12 rounded-xl object-cover object-top border border-slate-200 bg-slate-50 shrink-0">
                         <div class="flex-1">
                             <input type="file" id="player-photo-file" accept="image/*" onchange="handleImageUpload(this, 'player-photo', 'player-photo-preview')" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer">
                             <input type="hidden" id="player-photo">
@@ -1342,9 +1347,9 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Upload Foto Official dari Galeri (Opsional)</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Upload Foto Official</label>
                     <div class="flex items-center gap-3">
-                        <img id="official-photo-preview" src="https://placehold.co/80x80/fef3c7/92400e?text=FOTO" class="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-slate-50 shrink-0">
+                        <img id="official-photo-preview" src="https://placehold.co/80x80/fef3c7/92400e?text=FOTO" class="w-12 h-12 rounded-xl object-cover object-top border border-slate-200 bg-slate-50 shrink-0">
                         <div class="flex-1">
                             <input type="file" id="official-photo-file" accept="image/*" onchange="handleImageUpload(this, 'official-photo', 'official-photo-preview')" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer">
                             <input type="hidden" id="official-photo">
@@ -1368,7 +1373,6 @@
             getAuth, 
             signInWithEmailAndPassword, 
             createUserWithEmailAndPassword, 
-            signOut, 
             onAuthStateChanged,
             signInWithCustomToken,
             signInAnonymously
@@ -1535,7 +1539,7 @@
                 const img = new Image();
                 img.onload = () => {
                     const canvas = document.createElement('canvas');
-                    const maxDim = 400;
+                    const maxDim = 600;
                     let width = img.width;
                     let height = img.height;
                     if (width > height) {
@@ -1553,7 +1557,7 @@
                     canvas.height = height;
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, width, height);
-                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
                     const hiddenEl = document.getElementById(hiddenInputId);
                     const previewEl = document.getElementById(previewImgId);
                     if (hiddenEl) hiddenEl.value = compressedDataUrl;
@@ -1562,6 +1566,25 @@
                 img.src = e.target.result;
             };
             reader.readAsDataURL(file);
+        };
+
+        window.openDocPreviewModal = (playerName, docDataUrl) => {
+            if (!docDataUrl) {
+                showToast('Pemain ini belum mengupload dokumen.', 'warning');
+                return;
+            }
+            document.getElementById('doc-preview-modal-title').textContent = `Dokumen Identitas — ${playerName}`;
+            document.getElementById('doc-preview-modal-img').src = docDataUrl;
+            const dlLink = document.getElementById('doc-preview-download-link');
+            dlLink.href = docDataUrl;
+            dlLink.download = `Dokumen_${playerName.replace(/\s+/g, '_')}.jpg`;
+            document.getElementById('doc-preview-modal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeDocPreviewModal = () => {
+            document.getElementById('doc-preview-modal').classList.add('hidden');
+            document.getElementById('doc-preview-modal-img').src = '';
         };
 
         // ==========================================
@@ -1629,7 +1652,6 @@
                 const cred = await signInAnonymously(auth);
                 return cred.user;
             } catch (anonErr) {
-                // Jika Anonymous Auth belum diaktifkan di Firebase Console, lanjutkan dengan Email/Password Auth
                 console.warn('Anonymous auth tidak aktif, beralih ke Email/Password Auth:', anonErr.code);
                 return null;
             }
@@ -1638,45 +1660,60 @@
         // ==========================================
         // AUTHENTICATION HANDLERS
         // ==========================================
-// ... existing code ... -->
+        window.switchAuthTab = (mode) => {
+            authMode = mode;
+            const tabLogin = document.getElementById('tab-login');
+            const tabRegister = document.getElementById('tab-register');
+            const submitBtn = document.getElementById('auth-submit-btn');
+
+            if (mode === 'login') {
+                tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition';
+                tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-700 transition';
+                submitBtn.innerHTML = '<span>Masuk ke Sistem</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+            } else {
+                tabRegister.className = 'flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition';
+                tabLogin.className = 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-700 transition';
+                submitBtn.innerHTML = '<span>Daftar Akun Baru</span><i data-lucide="user-plus" class="w-4 h-4"></i>';
+            }
+            lucide.createIcons();
+        };
+
+        window.loginAsAdminPreset = () => {
+            switchAuthTab('login');
+            document.getElementById('auth-email').value = ADMIN_EMAIL;
+            document.getElementById('auth-password').value = ADMIN_PASS;
+            document.getElementById('auth-form').dispatchEvent(new Event('submit'));
+        };
+
         document.getElementById('auth-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const email = document.getElementById('auth-email').value.trim().toLowerCase();
             const password = document.getElementById('auth-password').value;
 
             try {
-                let fbUser = await ensureFirebaseAuth();
+                const fbUser = await ensureFirebaseAuth();
+                currentUser = fbUser;
                 const accKey = generateAccountKey(email);
                 const passHash = await hashPassword(password);
+                const accRef = sharedDoc('accounts', accKey);
 
                 if (authMode === 'register') {
                     if (email === ADMIN_EMAIL) {
                         showToast('Email admin sudah terdaftar secara bawaan.', 'warning');
                         return;
                     }
-                    // Daftarkan ke Firebase Auth terlebih dahulu agar mendapatkan sesi terautentikasi
-                    try {
-                        const createdCred = await createUserWithEmailAndPassword(auth, email, password);
-                        fbUser = createdCred.user;
-                    } catch (fbAuthErr) {
-                        if (fbAuthErr.code === 'auth/email-already-in-use') {
-                            try {
-                                const signCred = await signInWithEmailAndPassword(auth, email, password);
-                                fbUser = signCred.user;
-                            } catch (e2) {}
-                        } else if (fbAuthErr.code === 'auth/operation-not-allowed' || fbAuthErr.code === 'auth/admin-restricted-operation') {
-                            throw new Error('Aktifkan "Email/Password" di Firebase Console > Authentication > Sign-in method dan tambahkan domain github.io ke Authorized domains.');
-                        } else {
-                            throw fbAuthErr;
-                        }
-                    }
-
-                    currentUser = fbUser || auth.currentUser;
-                    const accRef = sharedDoc('accounts', accKey);
                     const existing = await getDoc(accRef);
                     if (existing.exists()) {
                         showToast('Alamat Gmail ini sudah terdaftar. Silakan masuk.', 'error');
                         return;
+                    }
+                    try {
+                        const created = await createUserWithEmailAndPassword(auth, email, password);
+                        currentUser = created.user;
+                    } catch (fbAuthErr) {
+                        if (fbAuthErr.code !== 'auth/email-already-in-use') {
+                            console.warn('Info Firebase Auth:', fbAuthErr.code);
+                        }
                     }
                     await setDoc(accRef, {
                         email,
@@ -1692,23 +1729,6 @@
 
                 // Login Flow: Super Admin
                 if (email === ADMIN_EMAIL && password === ADMIN_PASS) {
-                    if (!fbUser && !auth.currentUser) {
-                        try {
-                            const adminCred = await signInWithEmailAndPassword(auth, email, password);
-                            fbUser = adminCred.user;
-                        } catch (err) {
-                            try {
-                                const createdAdmin = await createUserWithEmailAndPassword(auth, email, password);
-                                fbUser = createdAdmin.user;
-                            } catch (e2) {
-                                if (e2.code === 'auth/operation-not-allowed' || e2.code === 'auth/admin-restricted-operation') {
-                                    throw new Error('Aktifkan "Email/Password" & "Anonymous" di Firebase Console > Authentication > Sign-in method.');
-                                }
-                            }
-                        }
-                    }
-                    currentUser = fbUser || auth.currentUser;
-                    const accRef = sharedDoc('accounts', accKey);
                     const adminSnap = await getDoc(accRef);
                     if (!adminSnap.exists()) {
                         await setDoc(accRef, {
@@ -1721,28 +1741,12 @@
                     }
                     activeAccountEmail = email;
                     localStorage.setItem('sipbola_active_email', email);
-                    enterApplication(currentUser?.uid || 'admin', email, 'admin');
+                    enterApplication(currentUser?.uid || 'admin_uid', email, 'admin');
                     showToast('Selamat datang, Super Admin!');
                     return;
                 }
 
                 // Login Flow: User / Manajer Tim
-                if (!fbUser && !auth.currentUser) {
-                    try {
-                        const cred = await signInWithEmailAndPassword(auth, email, password);
-                        fbUser = cred.user;
-                    } catch (err) {
-                        if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
-                            try {
-                                const created = await createUserWithEmailAndPassword(auth, email, password);
-                                fbUser = created.user;
-                            } catch (e2) {}
-                        }
-                    }
-                }
-                currentUser = fbUser || auth.currentUser;
-
-                const accRef = sharedDoc('accounts', accKey);
                 const accSnap = await getDoc(accRef);
                 if (!accSnap.exists()) {
                     showToast('Akun Gmail belum terdaftar. Silakan daftar terlebih dahulu.', 'error');
@@ -1759,6 +1763,18 @@
                         await updateDoc(accRef, { passwordHash: passHash });
                     } catch (err) {
                         isPasswordValid = false;
+                    }
+                } else {
+                    try {
+                        const cred = await signInWithEmailAndPassword(auth, email, password);
+                        currentUser = cred.user;
+                    } catch (err) {
+                        if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+                            try {
+                                const created = await createUserWithEmailAndPassword(auth, email, password);
+                                currentUser = created.user;
+                            } catch (e2) {}
+                        }
                     }
                 }
 
@@ -1816,6 +1832,50 @@
             document.getElementById('auth-view').classList.remove('hidden');
             document.getElementById('auth-password').value = '';
             showToast('Anda telah keluar dari sistem.');
+        };
+
+        window.exitWebsite = async () => {
+            const ok = await customConfirm('Keluar dari Situs Web', 'Apakah Anda yakin ingin keluar dari akun dan meninggalkan situs web ini?');
+            if (!ok) return;
+
+            try {
+                if (auth && auth.currentUser) {
+                    await signOut(auth);
+                }
+            } catch (err) {
+                console.warn('Sign out warning:', err);
+            }
+
+            localStorage.removeItem('sipbola_active_email');
+            activeAccountEmail = null;
+            currentUser = null;
+
+            if (unsubTeam) unsubTeam();
+            if (unsubTeamsCol) unsubTeamsCol();
+            if (unsubPlayers) unsubPlayers();
+            if (unsubOfficials) unsubOfficials();
+            if (unsubAccounts) unsubAccounts();
+            if (unsubCompetitions) unsubCompetitions();
+
+            window.open('', '_self');
+            window.close();
+
+            setTimeout(() => {
+                document.body.innerHTML = `
+                    <div class="min-h-screen flex items-center justify-center p-6 bg-slate-50 text-center">
+                        <div class="bg-white rounded-3xl shadow-lg border border-slate-200 max-w-md w-full p-8 space-y-4">
+                            <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                            </div>
+                            <h1 class="text-xl font-extrabold text-slate-900">Anda Telah Keluar dari Situs Web</h1>
+                            <p class="text-xs text-slate-500 leading-relaxed">Sesi akun Anda telah diakhiri dengan aman. Anda dapat menutup tab browser ini atau masuk kembali ke sistem FANTASISTA EVENT.</p>
+                            <button type="button" onclick="window.location.reload()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition">
+                                Kembali ke Halaman Masuk
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }, 150);
         };
 
         // ==========================================
@@ -1888,7 +1948,7 @@
         }
 
         window.toggleUserApproval = async (accId, newStatus) => {
-            if (!currentUser) return;
+            if (!currentUser && !activeAccountEmail) return;
             try {
                 await updateDoc(sharedDoc('accounts', accId), { approved: newStatus });
                 showToast(newStatus ? 'Izin login pengguna diaktifkan.' : 'Izin login pengguna dicabut.');
@@ -1899,7 +1959,7 @@
         };
 
         window.deleteUserAccount = async (accId, email) => {
-            if (!currentUser) return;
+            if (!currentUser && !activeAccountEmail) return;
             const ok = await customConfirm('Hapus Akun', `Yakin ingin menghapus akun ${email}?`);
             if (!ok) return;
             try {
@@ -1922,7 +1982,7 @@
 
         document.getElementById('form-admin-add-user').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!currentUser) return;
+            if (!currentUser && !activeAccountEmail) return;
             const email = document.getElementById('admin-new-email').value.trim().toLowerCase();
             const password = document.getElementById('admin-new-password').value;
             const role = document.getElementById('admin-new-role').value;
@@ -2014,7 +2074,7 @@
 
         document.getElementById('form-admin-add-comp').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!currentUser) return;
+            if (!currentUser && !activeAccountEmail) return;
             const data = {
                 name: document.getElementById('comp-name').value.trim(),
                 ageGroup: document.getElementById('comp-age-group').value.trim(),
@@ -2031,7 +2091,7 @@
         });
 
         window.deleteCompetition = async (id) => {
-            if (!currentUser) return;
+            if (!currentUser && !activeAccountEmail) return;
             const ok = await customConfirm('Hapus Kompetisi', 'Yakin ingin menghapus data kompetisi ini?');
             if (!ok) return;
             try {
@@ -2049,7 +2109,7 @@
         let adminTeamsCache = [];
 
         window.refreshAdminTeamsOverview = async () => {
-            if (!currentUser) return;
+            if (!currentUser && !activeAccountEmail) return;
             const tbody = document.getElementById('table-admin-teams');
             if (!tbody) return;
 
@@ -2185,7 +2245,9 @@
             const playBody = document.getElementById('modal-team-players-body');
             playBody.innerHTML = entry.players.length === 0
                 ? `<tr><td colspan="8" class="py-4 text-center text-slate-400">Belum ada data pemain</td></tr>`
-                : entry.players.sort((a, b) => (Number(a.number) || 999) - (Number(b.number) || 999)).map(p => `
+                : entry.players.sort((a, b) => (Number(a.number) || 999) - (Number(b.number) || 999)).map(p => {
+                    const safeName = (p.name || 'Pemain').replace(/'/g, "\\'");
+                    return `
                     <tr>
                         <td class="py-2 px-3 font-bold text-emerald-700">${p.number ? '#' + p.number : '-'}</td>
                         <td class="py-2 px-3 font-semibold text-slate-800">${p.name}</td>
@@ -2194,8 +2256,8 @@
                         <td class="py-2 px-3 font-mono">${p.nik}</td>
                         <td class="py-2 px-3">
                             ${p.docUrl
-                                ? `<button type="button" onclick="previewPlayerDoc('${p.docUrl}', '${p.name.replace(/'/g, "\\'")}')" class="px-2 py-0.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded text-[10px] font-bold underline">Lihat Dokumen</button>`
-                                : `<span class="text-slate-400 text-[10px]">Tidak ada</span>`}
+                                ? `<button type="button" onclick="openDocPreviewModal('${safeName}', '${p.docUrl}')" class="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-[11px] font-bold transition"><i data-lucide="eye" class="w-3.5 h-3.5"></i>Lihat Dokumen</button>`
+                                : `<span class="text-[11px] text-slate-400 italic">Tidak ada</span>`}
                         </td>
                         <td class="py-2 px-3">
                             ${p.verified
@@ -2208,13 +2270,15 @@
                             </button>
                         </td>
                     </tr>
-                `).join('');
+                `;
+                }).join('');
 
             document.getElementById('admin-team-detail-modal').classList.remove('hidden');
+            lucide.createIcons();
         };
 
         window.toggleVerifyMember = async (accKey, memberType, docId, status) => {
-            if (!currentUser) return;
+            if (!currentUser && !activeAccountEmail) return;
             try {
                 await updateDoc(sharedDoc(`${accKey}_${memberType}`, docId), {
                     verified: status,
@@ -2230,7 +2294,7 @@
         };
 
         window.verifyAllTeamMembers = async (memberType) => {
-            if (!currentUser || !activeAdminCacheId) return;
+            if ((!currentUser && !activeAccountEmail) || !activeAdminCacheId) return;
             const entry = adminTeamsCache.find(item => item.cacheId === activeAdminCacheId);
             if (!entry) return;
             const list = memberType === 'players' ? entry.players : entry.officials;
@@ -2435,7 +2499,7 @@
         };
 
         window.deleteUserTeam = async (teamId) => {
-            if (!currentUser || !activeAccountEmail) return;
+            if ((!currentUser && !activeAccountEmail) || !activeAccountEmail) return;
             const ok = await customConfirm('Hapus Tim', 'Yakin ingin menghapus tim ini dari daftar?');
             if (!ok) return;
             const accKey = generateAccountKey(activeAccountEmail);
@@ -2481,7 +2545,7 @@
 
         document.getElementById('form-team').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!currentUser || !activeAccountEmail) return;
+            if ((!currentUser && !activeAccountEmail) || !activeAccountEmail) return;
             const accKey = generateAccountKey(activeAccountEmail);
             const editId = document.getElementById('team-id').value;
             const data = {
@@ -2610,7 +2674,7 @@
 
         document.getElementById('form-official').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!currentUser || !activeAccountEmail) return;
+            if ((!currentUser && !activeAccountEmail) || !activeAccountEmail) return;
             const accKey = generateAccountKey(activeAccountEmail);
             const id = document.getElementById('official-id').value;
             const data = {
@@ -2637,7 +2701,7 @@
         });
 
         window.deleteOfficial = async (id) => {
-            if (!currentUser || !activeAccountEmail) return;
+            if ((!currentUser && !activeAccountEmail) || !activeAccountEmail) return;
             const ok = await customConfirm('Hapus Official', 'Yakin ingin menghapus data official ini?');
             if (!ok) return;
             const accKey = generateAccountKey(activeAccountEmail);
@@ -2677,7 +2741,7 @@
             });
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Tidak ada data pemain ditemukan.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Tidak ada data pemain ditemukan.</td></tr>`;
                 return;
             }
 
@@ -2686,6 +2750,7 @@
                 const avatarText = p.number ? String(p.number) : p.name.charAt(0).toUpperCase();
                 const photoUrl = p.photo || `https://placehold.co/80x80/059669/ffffff?text=${encodeURIComponent(avatarText)}`;
                 const pTeam = getPlayerTeamObject(p);
+                const safeName = (p.name || 'Pemain').replace(/'/g, "\\'");
                 return `
                 <tr class="hover:bg-slate-50 transition">
                     <td class="py-3.5 px-4 font-extrabold text-emerald-700 text-base">${numLabel}</td>
@@ -2694,7 +2759,7 @@
                             <img src="${photoUrl}" onerror="this.src='https://placehold.co/80x80/059669/ffffff?text=${encodeURIComponent(avatarText)}'" class="w-9 h-9 rounded-full object-cover object-top border border-slate-200">
                             <div>
                                 <p class="font-bold text-slate-900">${p.name}</p>
-                                <p class="text-[11px] text-slate-400">NIK: ${p.nik} ${p.physique ? '• ' + p.physique : ''} ${p.docUrl ? '• <span class="text-blue-600 font-semibold">✓ Dokumen</span>' : ''}</p>
+                                <p class="text-[11px] text-slate-400">NIK: ${p.nik} ${p.physique ? '• ' + p.physique : ''}</p>
                             </div>
                         </div>
                     </td>
@@ -2704,6 +2769,11 @@
                     </td>
                     <td class="py-3.5 px-4"><span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold">${p.position}</span></td>
                     <td class="py-3.5 px-4 text-xs text-slate-600">${p.dob}</td>
+                    <td class="py-3.5 px-4">
+                        ${p.docUrl
+                            ? `<button type="button" onclick="openDocPreviewModal('${safeName}', '${p.docUrl}')" class="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-[11px] font-bold transition"><i data-lucide="file-check" class="w-3.5 h-3.5"></i>Dokumen</button>`
+                            : `<span class="text-[11px] text-slate-400">-</span>`}
+                    </td>
                     <td class="py-3.5 px-4">
                         ${p.verified
                             ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[11px] font-bold">✓ Terverifikasi</span>`
@@ -2763,31 +2833,9 @@
             document.getElementById('player-modal').classList.remove('hidden');
         };
 
-        window.previewPlayerDoc = (docUrl, playerName) => {
-            const modal = document.getElementById('doc-preview-modal');
-            const titleEl = document.getElementById('doc-preview-modal-title');
-            const imgEl = document.getElementById('doc-preview-modal-img');
-            const dlLink = document.getElementById('doc-preview-download-link');
-            if (!modal || !imgEl) return;
-
-            titleEl.textContent = `Dokumen Identitas: ${playerName}`;
-            imgEl.src = docUrl;
-            if (dlLink) {
-                dlLink.href = docUrl;
-                dlLink.download = `Dokumen_${playerName.replace(/\s+/g, '_')}.jpg`;
-            }
-            modal.classList.remove('hidden');
-            lucide.createIcons();
-        };
-
-        window.closeDocPreviewModal = () => {
-            const modal = document.getElementById('doc-preview-modal');
-            if (modal) modal.classList.add('hidden');
-        };
-
         document.getElementById('form-player').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!currentUser || !activeAccountEmail) return;
+            if ((!currentUser && !activeAccountEmail) || !activeAccountEmail) return;
             const accKey = generateAccountKey(activeAccountEmail);
             const id = document.getElementById('player-id').value;
             const selectedTeamId = document.getElementById('player-team-id').value;
@@ -2822,7 +2870,7 @@
         });
 
         window.deletePlayer = async (id) => {
-            if (!currentUser || !activeAccountEmail) return;
+            if ((!currentUser && !activeAccountEmail) || !activeAccountEmail) return;
             const ok = await customConfirm('Hapus Pemain', 'Yakin ingin menghapus pemain ini dari skuad?');
             if (!ok) return;
             const accKey = generateAccountKey(activeAccountEmail);
@@ -3066,7 +3114,7 @@
             }
 
             container.innerHTML = cards.map(c => `
-                <div style="width: 85mm; height: 124mm;" class="bg-white rounded-2xl border-2 border-slate-300 shadow-md overflow-hidden flex flex-col justify-between break-inside-avoid shrink-0">
+                <div style="width: 85mm; height: 124mm;" class="bg-white rounded-2xl border-2 ${c.verified ? 'border-emerald-500' : 'border-slate-300'} shadow-md overflow-hidden flex flex-col justify-between break-inside-avoid shrink-0">
                     <!-- Header Klub & Event -->
                     <div class="bg-slate-900 text-white px-3.5 py-3 flex items-center gap-2.5 border-b-2 border-amber-500">
                         <img src="${c.teamLogo}" onerror="this.src='${BRAND_LOGO_URL}'" class="w-10 h-10 rounded-lg object-contain bg-white p-0.5 shrink-0">
@@ -3079,28 +3127,26 @@
                     </div>
 
                     <!-- Isi Utama ID Card B2 -->
-                    <div class="px-4 py-3 text-center flex-1 flex flex-col items-center justify-center">
-                        <div class="flex items-center gap-1.5 mb-2.5">
+                    <div class="px-4 py-2.5 text-center flex-1 flex flex-col items-center justify-center">
+                        <div class="flex items-center gap-1.5 mb-2">
                             <span class="px-3 py-0.5 ${c.badgeColor} text-white text-[10px] font-bold tracking-wider rounded-full uppercase">${c.type}</span>
                             ${c.verified
-                                ? `<span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-extrabold rounded-full uppercase">✓ TERVERIFIKASI SAH</span>`
+                                ? `<span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-extrabold rounded-full uppercase">✓ TERVERIFIKASI</span>`
                                 : `<span class="px-2.5 py-0.5 bg-amber-100 text-amber-800 border border-amber-300 text-[9px] font-extrabold rounded-full uppercase">⏳ BELUM VERIFIKASI</span>`}
                         </div>
-                        <img src="${c.photo}" onerror="this.src='https://placehold.co/150x180/e2e8f0/475569?text=FOTO'" class="w-28 h-36 object-cover object-top rounded-xl border-2 border-slate-300 shadow-xs mb-2.5">
+                        <img src="${c.photo}" onerror="this.src='https://placehold.co/150x180/e2e8f0/475569?text=FOTO'" class="w-28 h-36 object-cover object-top rounded-xl border-2 border-slate-300 shadow-xs mb-2">
                         <h4 class="font-extrabold text-slate-900 text-sm uppercase leading-tight line-clamp-2">${c.name}</h4>
-                        <p class="text-xs font-bold text-emerald-700 mt-1">${c.sub}</p>
-                        <div class="w-full mt-2.5 pt-2 border-t border-slate-200 text-[10px] text-slate-600 space-y-0.5">
+                        <p class="text-xs font-bold text-emerald-700 mt-0.5">${c.sub}</p>
+                        <div class="w-full mt-2 pt-2 border-t border-slate-200 text-[10px] text-slate-600 space-y-0.5">
                             <p>ID / NIK: <span class="font-mono font-bold text-slate-800">${c.idNum}</span></p>
                             <p>Tgl Lahir / HP: <span class="font-semibold text-slate-800">${c.dob}</span></p>
                         </div>
                     </div>
 
                     <!-- Footer ID Card B2 -->
-                    <div class="bg-slate-900 px-3 py-2 text-center flex items-center justify-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full ${c.verified ? 'bg-emerald-400' : 'bg-amber-400'}"></span>
-                        <p class="text-[9px] font-extrabold ${c.verified ? 'text-emerald-400' : 'text-amber-400'} tracking-widest uppercase">
-                            ${c.verified ? 'STATUS: SAH / TERVERIFIKASI' : 'STATUS: MENUNGGU VERIFIKASI'}
-                        </p>
+                    <div class="${c.verified ? 'bg-emerald-800 text-white' : 'bg-slate-900 text-amber-400'} px-3 py-2 text-center flex items-center justify-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full ${c.verified ? 'bg-emerald-300' : 'bg-amber-400'}"></span>
+                        <p class="text-[9px] font-extrabold tracking-widest uppercase">${c.verified ? 'SAH TERVERIFIKASI • KARTU B2' : 'MENUNGGU VERIFIKASI • KARTU B2'}</p>
                     </div>
                 </div>
             `).join('');
@@ -3154,9 +3200,7 @@
                             <td class="border border-slate-400 py-1 px-2">${o.role}</td>
                             <td class="border border-slate-400 py-1 px-2 text-center">${o.license || '-'}</td>
                             <td class="border border-slate-400 py-1 px-2 text-center">${o.phone || '-'}</td>
-                            <td class="border border-slate-400 py-1 px-2 text-center font-bold ${o.verified ? 'text-emerald-700' : 'text-amber-700'}">
-                                ${o.verified ? '✓ TERVERIFIKASI' : 'BELUM VERIFIKASI'}
-                            </td>
+                            <td class="border border-slate-400 py-1 px-2 text-center font-bold ${o.verified ? 'text-emerald-700' : 'text-amber-700'}">${o.verified ? '✓ TERVERIFIKASI' : 'BELUM VERIFIKASI'}</td>
                         </tr>
                     `).join('');
                 }
@@ -3179,9 +3223,7 @@
                             <td class="border border-slate-400 py-1 px-2 text-center font-bold">${p.position}</td>
                             <td class="border border-slate-400 py-1 px-2 text-center">${p.dob}</td>
                             <td class="border border-slate-400 py-1 px-2 text-center font-mono">${p.nik}</td>
-                            <td class="border border-slate-400 py-1 px-2 text-center font-bold ${p.verified ? 'text-emerald-700' : 'text-amber-700'}">
-                                ${p.verified ? '✓ TERVERIFIKASI' : 'BELUM VERIFIKASI'}
-                            </td>
+                            <td class="border border-slate-400 py-1 px-2 text-center font-bold ${p.verified ? 'text-emerald-700' : 'text-amber-700'}">${p.verified ? '✓ TERVERIFIKASI' : 'BELUM VERIFIKASI'}</td>
                         </tr>
                     `).join('');
                 }
@@ -3208,18 +3250,6 @@
                 printArea.innerHTML = '';
                 document.title = originalTitle;
             }, 150);
-        };
-
-        window.printSection = (elementId) => {
-            const source = document.getElementById(elementId);
-            const printArea = document.getElementById('print-area');
-            if (!source || !printArea) return;
-
-            printArea.innerHTML = source.outerHTML;
-            printArea.classList.remove('hidden');
-            window.print();
-            printArea.classList.add('hidden');
-            printArea.innerHTML = '';
         };
 
         // ==========================================
