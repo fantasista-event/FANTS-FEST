@@ -147,29 +147,29 @@
     </div>
 
     <!-- MODAL: PENGATURAN FIREBASE CONFIG -->
-    <div id="firebase-config-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i>
-                    Hubungkan ke Proyek Firebase Anda
-                </h3>
-                <button type="button" onclick="closeFirebaseConfigModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <p class="text-xs text-slate-600 mb-3 leading-relaxed">
-                Tempelkan kode <code class="bg-slate-100 px-1 py-0.5 rounded font-mono text-emerald-700">firebaseConfig</code> dari <strong>Firebase Console &rarr; Project Settings &rarr; Your apps (Web)</strong> di bawah ini:
-            </p>
-            <textarea id="firebase-config-input" rows="7" placeholder='{
- // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyCGd_vMXV1YO2Abue8RNS75XK6eE4NwVwY",
-  authDomain: "fantasista-event.firebaseapp.com",
-  projectId: "fantasista-event",
-  storageBucket: "fantasista-event.firebasestorage.app",
-  messagingSenderId: "676109675519",
-  appId: "1:676109675519:web:2058120032f7f7fab595ca",
-  measurementId: "G-RP8G1CRCJ8"
-};
+    <script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  const firebaseConfig = {
+    apiKey: "AIzaSyCGd_vMXV1YO2Abue8RNS75XK6eE4NwVwY",
+    authDomain: "fantasista-event.firebaseapp.com",
+    projectId: "fantasista-event",
+    storageBucket: "fantasista-event.firebasestorage.app",
+    messagingSenderId: "676109675519",
+    appId: "1:676109675519:web:7c7ecadcbae76b87b595ca",
+    measurementId: "G-2CX86G45V9"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>
                 
 }' class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
             <div class="flex justify-end gap-2 mt-4">
