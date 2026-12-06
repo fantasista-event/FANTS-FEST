@@ -1609,7 +1609,7 @@
         // ==========================================
         // KONFIGURASI FIREBASE
         // ==========================================
-        const BRAND_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        const BRAND_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 200 200">
             <defs>
                 <linearGradient id="feGold" x1="0%" y1="0%" x2="100%" y2="100%">
                     <stop offset="0%" stop-color="#fde047"/>
@@ -1633,8 +1633,36 @@
             <line x1="142" y1="65" x2="138" y2="70" stroke="url(#feGold)" stroke-width="1.8"/>
             <line x1="140" y1="59" x2="134" y2="57" stroke="url(#feGold)" stroke-width="1.8"/>
         </svg>`;
-        const BRAND_LOGO_URL = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(BRAND_SVG)}`;
-        const BRAND_FALLBACK_URL = BRAND_LOGO_URL;
+        const BRAND_SVG_DATA_URI = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(BRAND_SVG)}`;
+        let BRAND_LOGO_URL = BRAND_SVG_DATA_URI;
+        let BRAND_FALLBACK_URL = BRAND_SVG_DATA_URI;
+
+        // Rasterisasi SVG logo ke PNG Data URL agar 100% muncul saat di-render oleh html2canvas / PDF
+        const brandLogoReadyPromise = new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 240;
+                    canvas.height = 240;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, 240, 240);
+                    const pngUrl = canvas.toDataURL('image/png');
+                    BRAND_LOGO_URL = pngUrl;
+                    BRAND_FALLBACK_URL = pngUrl;
+                    document.querySelectorAll('img[data-brand-logo]').forEach(el => {
+                        if (!el.src || el.src.startsWith('data:image/svg+xml')) {
+                            el.src = pngUrl;
+                        }
+                    });
+                } catch (e) {
+                    console.warn('Rasterize brand logo fallback:', e);
+                }
+                resolve(BRAND_LOGO_URL);
+            };
+            img.onerror = () => resolve(BRAND_LOGO_URL);
+            img.src = BRAND_SVG_DATA_URI;
+        });
 
         document.querySelectorAll('img[data-brand-logo]').forEach(img => {
             img.src = BRAND_LOGO_URL;
@@ -4296,6 +4324,7 @@
             }
 
             showToast('Menyusun file PDF berwarna, mohon tunggu...', 'success');
+            await brandLogoReadyPromise;
 
             const wrapper = document.createElement('div');
             wrapper.style.background = '#ffffff';
@@ -4304,6 +4333,38 @@
             wrapper.style.boxSizing = 'border-box';
 
             const clone = source.cloneNode(true);
+
+            // Konversi semua gambar SVG / eksternal di dalam dokumen PDF menjadi PNG agar tidak hilang saat render PDF
+            const clonedImages = Array.from(clone.querySelectorAll('img'));
+            await Promise.all(clonedImages.map(async (imgEl) => {
+                if (imgEl.hasAttribute('data-brand-logo') || (imgEl.src && imgEl.src.startsWith('data:image/svg+xml'))) {
+                    imgEl.src = BRAND_LOGO_URL;
+                }
+                if (imgEl.src && imgEl.src.startsWith('data:image/png')) return;
+                await new Promise((res) => {
+                    const loader = new Image();
+                    loader.crossOrigin = 'anonymous';
+                    loader.onload = () => {
+                        try {
+                            const c = document.createElement('canvas');
+                            c.width = loader.naturalWidth || 200;
+                            c.height = loader.naturalHeight || 200;
+                            const ctx = c.getContext('2d');
+                            ctx.drawImage(loader, 0, 0, c.width, c.height);
+                            imgEl.src = c.toDataURL('image/png');
+                        } catch (err) {
+                            if (imgEl.hasAttribute('data-brand-logo')) imgEl.src = BRAND_LOGO_URL;
+                        }
+                        res();
+                    };
+                    loader.onerror = () => {
+                        if (imgEl.hasAttribute('data-brand-logo')) imgEl.src = BRAND_LOGO_URL;
+                        res();
+                    };
+                    loader.src = imgEl.src || BRAND_LOGO_URL;
+                });
+            }));
+
             if (elementId === 'idcard-print-container') {
                 clone.style.display = 'grid';
                 clone.style.gridTemplateColumns = 'repeat(2, 85mm)';
