@@ -1916,11 +1916,17 @@
                 console.error('Auth error:', err);
                 let msg = err.message || 'Gagal memproses autentikasi.';
                 if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
-                    msg = 'Email atau kata sandi salah.';
+                    msg = 'Email atau kata sandi salah. Pastikan akun sudah dibuat di Firebase Authentication → Pengguna.';
                 } else if (err.code === 'auth/email-already-in-use') {
                     msg = 'Email sudah terdaftar. Silakan pindah ke tab Masuk.';
                 } else if (err.code === 'auth/weak-password') {
                     msg = 'Kata sandi minimal 6 karakter.';
+                } else if (err.code === 'auth/operation-not-allowed') {
+                    msg = 'Metode login Email/Password belum diaktifkan di Firebase Console.';
+                } else if (err.code === 'auth/too-many-requests') {
+                    msg = 'Terlalu banyak percobaan login. Tunggu beberapa saat lalu coba lagi.';
+                } else if (err.code === 'permission-denied') {
+                    msg = 'Akses Firestore ditolak. Pastikan Rules di Firebase Console sudah dipublikasikan.';
                 }
                 showToast(msg, 'error');
             } finally {
@@ -3354,32 +3360,77 @@
             if (!isVerifiedAdmin) return;
             const tbody = document.getElementById('table-admin-teams');
             const compiled = [];
+            const seenTeamKeys = new Set();
 
             try {
+                // Kumpulkan seluruh kemungkinan kunci folder user (id dokumen, email key, dan uid)
+                const candidateAccounts = [];
+                const seenKeys = new Set();
                 for (const acc of registeredAccounts) {
-                    const accKey = acc.id;
-                    const [tSnap, pSnap, oSnap] = await Promise.all([
+                    const keys = [acc.id, generateAccountKey(acc.email), acc.uid].filter(Boolean);
+                    for (const k of keys) {
+                        if (!seenKeys.has(k)) {
+                            seenKeys.add(k);
+                            candidateAccounts.push({ key: k, email: acc.email || k });
+                        }
+                    }
+                }
+
+                for (const item of candidateAccounts) {
+                    const accKey = item.key;
+                    const [tSnap, pSnap, oSnap, legacySnap] = await Promise.all([
                         getDocs(collection(db, 'artifacts', appId, 'users', accKey, 'teams')),
                         getDocs(collection(db, 'artifacts', appId, 'users', accKey, 'players')),
-                        getDocs(collection(db, 'artifacts', appId, 'users', accKey, 'officials'))
+                        getDocs(collection(db, 'artifacts', appId, 'users', accKey, 'officials')),
+                        getDoc(doc(db, 'artifacts', appId, 'users', accKey, 'profile', 'main'))
                     ]);
 
                     const accPlayers = pSnap.docs.map(d => ({ id: d.id, ...d.data() }));
                     const accOfficials = oSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
                     tSnap.docs.forEach(td => {
+                        const uniqueKey = `${accKey}__${td.id}`;
+                        if (seenTeamKeys.has(uniqueKey)) return;
+                        seenTeamKeys.add(uniqueKey);
+
                         const data = td.data();
                         const teamPlayers = accPlayers.filter(p => !p.teamId || p.teamId === td.id);
                         const teamOfficials = accOfficials.filter(o => !o.teamId || o.teamId === td.id);
                         compiled.push({
                             id: td.id,
                             ...data,
+                            isLegacy: false,
                             ownerAccountKey: accKey,
-                            ownerEmail: data.ownerEmail || acc.email,
+                            ownerEmail: data.ownerEmail || item.email,
                             players: teamPlayers,
                             officials: teamOfficials
                         });
                     });
+
+                    // Dukung data lama yang tersimpan pada dokumen profile/main atau akun yang punya pemain tanpa dokumen teams
+                    if (tSnap.empty && (legacySnap.exists() || accPlayers.length > 0 || accOfficials.length > 0)) {
+                        const legacyData = legacySnap.exists() ? legacySnap.data() : {};
+                        const uniqueKey = `${accKey}__legacy_main`;
+                        if (!seenTeamKeys.has(uniqueKey) && (legacyData.name || accPlayers.length > 0 || accOfficials.length > 0)) {
+                            seenTeamKeys.add(uniqueKey);
+                            compiled.push({
+                                id: 'legacy_main',
+                                name: legacyData.name || `Tim (${item.email})`,
+                                alias: legacyData.alias || '',
+                                city: legacyData.city || '-',
+                                category: legacyData.category || 'Umum',
+                                manager: legacyData.manager || '-',
+                                logo: legacyData.logo || '',
+                                address: legacyData.address || '-',
+                                status: legacyData.status || 'pending',
+                                isLegacy: true,
+                                ownerAccountKey: accKey,
+                                ownerEmail: legacyData.ownerEmail || item.email,
+                                players: accPlayers,
+                                officials: accOfficials
+                            });
+                        }
+                    }
                 }
 
                 adminAllTeamsCache = compiled;
@@ -3494,7 +3545,10 @@
         window.setTeamVerificationStatus = async function(accKey, teamId, status) {
             if (!requireAdminGuard()) return;
             try {
-                await updateDoc(doc(db, 'artifacts', appId, 'users', accKey, 'teams', teamId), { status });
+                const targetRef = teamId === 'legacy_main'
+                    ? doc(db, 'artifacts', appId, 'users', accKey, 'profile', 'main')
+                    : doc(db, 'artifacts', appId, 'users', accKey, 'teams', teamId);
+                await setDoc(targetRef, { status }, { merge: true });
                 showToast('Status verifikasi tim diperbarui!', 'success');
                 await refreshAdminTeamsOverview();
                 openAdminTeamDetailModal(accKey, teamId);
@@ -3508,7 +3562,10 @@
             const ok = await showConfirm('Hapus Tim Peserta', 'Yakin ingin menghapus tim ini secara permanen?');
             if (!ok) return;
             try {
-                await deleteDoc(doc(db, 'artifacts', appId, 'users', accKey, 'teams', teamId));
+                const targetRef = teamId === 'legacy_main'
+                    ? doc(db, 'artifacts', appId, 'users', accKey, 'profile', 'main')
+                    : doc(db, 'artifacts', appId, 'users', accKey, 'teams', teamId);
+                await deleteDoc(targetRef);
                 showToast('Tim berhasil dihapus oleh Admin.', 'success');
                 closeAdminTeamDetailModal();
                 refreshAdminTeamsOverview();
@@ -3571,7 +3628,10 @@
             const accKey = document.getElementById('admin-edit-team-acc-key').value;
             const teamId = document.getElementById('admin-edit-team-id').value;
             try {
-                await updateDoc(doc(db, 'artifacts', appId, 'users', accKey, 'teams', teamId), {
+                const targetRef = teamId === 'legacy_main'
+                    ? doc(db, 'artifacts', appId, 'users', accKey, 'profile', 'main')
+                    : doc(db, 'artifacts', appId, 'users', accKey, 'teams', teamId);
+                await setDoc(targetRef, {
                     name: document.getElementById('admin-edit-team-name').value.trim(),
                     alias: document.getElementById('admin-edit-team-alias').value.trim(),
                     category: document.getElementById('admin-edit-team-category').value.trim(),
@@ -3579,7 +3639,7 @@
                     manager: document.getElementById('admin-edit-team-manager').value.trim(),
                     address: document.getElementById('admin-edit-team-address').value.trim(),
                     updatedAt: new Date().toISOString()
-                });
+                }, { merge: true });
                 showToast('Perubahan tim disimpan!', 'success');
                 closeAdminEditTeamModal();
                 refreshAdminTeamsOverview();
