@@ -3143,34 +3143,97 @@
             await brandLogoReadyPromise;
             showToast('Menyiapkan file PDF berwarna...', 'info');
 
+            // Overlay loading sementara agar elemen render berada dalam viewport aktif (mencegah blank putih di html2canvas)
+            const overlay = document.createElement('div');
+            overlay.style.position = 'fixed';
+            overlay.style.inset = '0';
+            overlay.style.zIndex = '9999';
+            overlay.style.background = 'rgba(15, 23, 42, 0.72)';
+            overlay.style.display = 'flex';
+            overlay.style.alignItems = 'center';
+            overlay.style.justifyContent = 'center';
+            overlay.style.color = '#ffffff';
+            overlay.style.fontFamily = 'Inter, sans-serif';
+            overlay.style.fontSize = '14px';
+            overlay.style.fontWeight = '700';
+            overlay.innerHTML = '<div style="background:#0f172a;padding:16px 24px;border-radius:14px;border:1px solid #334155;">Memproses PDF Berwarna, harap tunggu...</div>';
+
             const wrapper = document.createElement('div');
             wrapper.style.position = 'fixed';
-            wrapper.style.left = '-9999px';
+            wrapper.style.left = '0';
             wrapper.style.top = '0';
-            wrapper.style.width = '210mm';
+            wrapper.style.zIndex = '9998';
+            wrapper.style.width = '794px'; // Lebar standar A4 96dpi
             wrapper.style.background = '#ffffff';
-            wrapper.style.padding = '8mm';
+            wrapper.style.padding = '20px';
+            wrapper.style.color = '#0f172a';
 
             const clone = source.cloneNode(true);
+            clone.style.maxWidth = '100%';
+            clone.style.width = '100%';
+            clone.style.margin = '0';
+            clone.style.boxShadow = 'none';
             wrapper.appendChild(clone);
+
             document.body.appendChild(wrapper);
+            document.body.appendChild(overlay);
+
+            // Pastikan seluruh gambar di dalam clone siap & aman dari CORS tainting
+            const imgs = Array.from(clone.querySelectorAll('img'));
+            await Promise.all(imgs.map(img => new Promise((resolve) => {
+                const src = img.getAttribute('src') || '';
+                if (!src || src.startsWith('https://placehold.co')) {
+                    // Ganti placeholder eksternal dengan data URI lokal agar tidak memblokir canvas
+                    const c = document.createElement('canvas');
+                    c.width = 120;
+                    c.height = 120;
+                    const cx = c.getContext('2d');
+                    cx.fillStyle = '#e2e8f0';
+                    cx.fillRect(0, 0, 120, 120);
+                    cx.fillStyle = '#475569';
+                    cx.font = 'bold 16px sans-serif';
+                    cx.textAlign = 'center';
+                    cx.textBaseline = 'middle';
+                    cx.fillText('FOTO', 60, 60);
+                    img.src = c.toDataURL('image/png');
+                    return resolve();
+                }
+                if (img.complete && img.naturalWidth > 0) return resolve();
+                img.onload = () => resolve();
+                img.onerror = () => {
+                    img.src = BRAND_LOGO_URL;
+                    resolve();
+                };
+            })));
+
+            // Beri jeda singkat agar browser selesai melukis layout clone
+            await new Promise(r => setTimeout(r, 250));
 
             try {
                 await html2pdf()
                     .set({
-                        margin: 5,
+                        margin: [6, 6, 6, 6],
                         filename: `${filePrefix}_${Date.now()}.pdf`,
                         image: { type: 'jpeg', quality: 0.96 },
-                        html2canvas: { scale: 2, useCORS: true, logging: false },
+                        html2canvas: {
+                            scale: 2,
+                            useCORS: true,
+                            allowTaint: false,
+                            backgroundColor: '#ffffff',
+                            scrollX: 0,
+                            scrollY: 0,
+                            windowWidth: 794
+                        },
                         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
                     })
                     .from(wrapper)
                     .save();
-                showToast('PDF berhasil diunduh!', 'success');
+                showToast('PDF berwarna berhasil diunduh!', 'success');
             } catch (err) {
                 console.error(err);
                 showToast('Gagal menyimpan PDF.', 'error');
             } finally {
+                overlay.remove();
                 wrapper.remove();
             }
         };
