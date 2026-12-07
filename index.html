@@ -3148,139 +3148,91 @@
             }
 
             await brandLogoReadyPromise;
-            showToast('Menyiapkan file PDF berwarna...', 'info');
 
-            // Buat iframe terisolasi agar html2canvas tidak terganggu Tailwind CDN, Google Fonts, atau scroll/modal halaman utama
-            const iframe = document.createElement('iframe');
-            iframe.style.position = 'fixed';
-            iframe.style.left = '-10000px';
-            iframe.style.top = '0';
-            iframe.style.width = '820px';
-            iframe.style.height = '1200px';
-            iframe.style.border = 'none';
-            iframe.style.background = '#ffffff';
-            document.body.appendChild(iframe);
+            // Tampilkan overlay proses sekaligus wadah render yang aktif di viewport
+            const overlay = document.createElement('div');
+            overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.88);overflow:auto;display:flex;flex-direction:column;align-items:center;padding:24px;';
+
+            const statusBanner = document.createElement('div');
+            statusBanner.style.cssText = 'position:sticky;top:0;z-index:10;background:#059669;color:#ffffff;padding:10px 20px;border-radius:999px;font-size:13px;font-weight:700;margin-bottom:16px;box-shadow:0 10px 25px rgba(0,0,0,0.3);';
+            statusBanner.textContent = 'Sedang memproses & merender gambar PDF berwarna...';
+            overlay.appendChild(statusBanner);
+
+            const stage = document.createElement('div');
+            stage.style.cssText = 'width:794px;min-width:794px;max-width:794px;background:#ffffff;color:#0f172a;padding:20px;box-sizing:border-box;border-radius:8px;';
+
+            const clone = source.cloneNode(true);
+            clone.style.maxWidth = '100%';
+            clone.style.width = '100%';
+            clone.style.margin = '0';
+            clone.style.boxShadow = 'none';
+            stage.appendChild(clone);
+            overlay.appendChild(stage);
+            document.body.appendChild(overlay);
+
+            const makePlaceholderDataUri = (label) => {
+                const c = document.createElement('canvas');
+                c.width = 160;
+                c.height = 160;
+                const cx = c.getContext('2d');
+                cx.fillStyle = '#e2e8f0';
+                cx.fillRect(0, 0, 160, 160);
+                cx.fillStyle = '#475569';
+                cx.font = 'bold 18px sans-serif';
+                cx.textAlign = 'center';
+                cx.textBaseline = 'middle';
+                cx.fillText(label, 80, 80);
+                return c.toDataURL('image/png');
+            };
+
+            const rasterizeImageToPng = (rawSrc, fallbackLabel = 'FOTO') => new Promise((resolve) => {
+                if (!rawSrc || rawSrc.startsWith('https://placehold.co')) {
+                    return resolve(makePlaceholderDataUri(fallbackLabel));
+                }
+                if (rawSrc.startsWith('data:image/png') || rawSrc.startsWith('data:image/jpeg')) {
+                    return resolve(rawSrc);
+                }
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    try {
+                        const c = document.createElement('canvas');
+                        c.width = img.naturalWidth || 180;
+                        c.height = img.naturalHeight || 180;
+                        const cx = c.getContext('2d');
+                        cx.drawImage(img, 0, 0, c.width, c.height);
+                        resolve(c.toDataURL('image/png'));
+                    } catch (e) {
+                        resolve(BRAND_LOGO_URL || makePlaceholderDataUri(fallbackLabel));
+                    }
+                };
+                img.onerror = () => resolve(BRAND_LOGO_URL || makePlaceholderDataUri(fallbackLabel));
+                img.src = rawSrc;
+            });
 
             try {
-                const iDoc = iframe.contentDocument || iframe.contentWindow.document;
-                const clone = source.cloneNode(true);
-                clone.style.maxWidth = '100%';
-                clone.style.width = '100%';
-                clone.style.margin = '0';
-                clone.style.boxShadow = 'none';
-
-                // Konversi seluruh placeholder eksternal & pastikan gambar menjadi data URI lokal
+                // Pastikan setiap <img> di dalam clone telah terkonversi ke data URI valid & selesai di-decode browser
                 const origImgs = Array.from(source.querySelectorAll('img'));
                 const cloneImgs = Array.from(clone.querySelectorAll('img'));
 
-                await Promise.all(cloneImgs.map((cImg, idx) => new Promise((resolve) => {
+                await Promise.all(cloneImgs.map(async (cImg, idx) => {
                     const oImg = origImgs[idx];
                     const rawSrc = (oImg && oImg.currentSrc) || cImg.getAttribute('src') || '';
-
-                    const makePlaceholderDataUri = (label) => {
-                        const c = document.createElement('canvas');
-                        c.width = 140;
-                        c.height = 140;
-                        const cx = c.getContext('2d');
-                        cx.fillStyle = '#e2e8f0';
-                        cx.fillRect(0, 0, 140, 140);
-                        cx.fillStyle = '#475569';
-                        cx.font = 'bold 16px sans-serif';
-                        cx.textAlign = 'center';
-                        cx.textBaseline = 'middle';
-                        cx.fillText(label, 70, 70);
-                        return c.toDataURL('image/png');
-                    };
-
-                    if (!rawSrc || rawSrc.startsWith('https://placehold.co')) {
-                        cImg.src = makePlaceholderDataUri(rawSrc.includes('OFFICIAL') ? 'OFFICIAL' : 'FOTO');
-                        return resolve();
+                    const label = rawSrc.includes('OFFICIAL') ? 'OFFICIAL' : 'FOTO';
+                    const safeDataUrl = await rasterizeImageToPng(rawSrc, label);
+                    cImg.removeAttribute('srcset');
+                    cImg.removeAttribute('loading');
+                    cImg.src = safeDataUrl;
+                    if (typeof cImg.decode === 'function') {
+                        try { await cImg.decode(); } catch (e) { /* lanjut */ }
                     }
+                }));
 
-                    if (rawSrc.startsWith('data:image/png') || rawSrc.startsWith('data:image/jpeg')) {
-                        cImg.src = rawSrc;
-                        return resolve();
-                    }
+                // Beri jeda singkat agar layout & seluruh gambar selesai digambar oleh browser
+                await new Promise(r => setTimeout(r, 300));
 
-                    // Rasterize gambar lain (termasuk SVG data URI) ke PNG canvas agar aman di html2canvas
-                    const tempImg = new Image();
-                    tempImg.crossOrigin = 'anonymous';
-                    tempImg.onload = () => {
-                        try {
-                            const c = document.createElement('canvas');
-                            c.width = tempImg.naturalWidth || 160;
-                            c.height = tempImg.naturalHeight || 160;
-                            const cx = c.getContext('2d');
-                            cx.drawImage(tempImg, 0, 0, c.width, c.height);
-                            cImg.src = c.toDataURL('image/png');
-                        } catch (e) {
-                            cImg.src = BRAND_LOGO_URL;
-                        }
-                        resolve();
-                    };
-                    tempImg.onerror = () => {
-                        cImg.src = BRAND_LOGO_URL;
-                        resolve();
-                    };
-                    tempImg.src = rawSrc;
-                })));
-
-                // Ambil aturan CSS yang sudah terkompilasi dari dokumen utama agar styling Tailwind tetap utuh di iframe
-                let compiledCss = '';
-                Array.from(document.styleSheets).forEach(sheet => {
-                    try {
-                        if (sheet.href && sheet.href.includes('fonts.googleapis.com')) return;
-                        const rules = sheet.cssRules || sheet.rules;
-                        if (rules) {
-                            Array.from(rules).forEach(r => {
-                                compiledCss += r.cssText + '\n';
-                            });
-                        }
-                    } catch (e) {
-                        // Abaikan stylesheet lintas-origin
-                    }
-                });
-
-                iDoc.open();
-                iDoc.write(`<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<style>
-${compiledCss}
-html, body {
-    margin: 0;
-    padding: 0;
-    background: #ffffff !important;
-    color: #0f172a;
-    font-family: Arial, Helvetica, sans-serif;
-    width: 794px;
-}
-#pdf-root {
-    width: 794px;
-    padding: 18px;
-    background: #ffffff;
-    box-sizing: border-box;
-}
-</style>
-</head>
-<body>
-<div id="pdf-root"></div>
-</body>
-</html>`);
-                iDoc.close();
-
-                const pdfRoot = iDoc.getElementById('pdf-root');
-                pdfRoot.appendChild(iDoc.importNode(clone, true));
-
-                // Tunggu layout & gambar selesai dirender di dalam iframe
-                await new Promise(r => setTimeout(r, 350));
-
-                const targetHeight = Math.max(pdfRoot.scrollHeight, pdfRoot.offsetHeight, 400);
-                iframe.style.height = `${targetHeight + 60}px`;
-                await new Promise(r => setTimeout(r, 100));
-
-                const canvas = await html2canvasFn(pdfRoot, {
+                const targetHeight = Math.max(stage.scrollHeight, stage.offsetHeight, 400);
+                const canvas = await html2canvasFn(stage, {
                     scale: 2,
                     useCORS: true,
                     allowTaint: false,
@@ -3288,8 +3240,14 @@ html, body {
                     logging: false,
                     width: 794,
                     height: targetHeight,
-                    windowWidth: 794,
-                    windowHeight: targetHeight
+                    windowWidth: 1024,
+                    windowHeight: targetHeight + 120,
+                    scrollX: 0,
+                    scrollY: 0,
+                    onclone: (clonedDoc) => {
+                        // Hapus link font eksternal pada dokumen kloning agar tidak memicu error stylesheet CORS
+                        clonedDoc.querySelectorAll('link[rel="stylesheet"]').forEach(l => l.remove());
+                    }
                 });
 
                 const imgData = canvas.toDataURL('image/jpeg', 0.96);
@@ -3322,12 +3280,12 @@ html, body {
                 }
 
                 pdf.save(`${filePrefix}_${Date.now()}.pdf`);
-                showToast('PDF berwarna berhasil diunduh!', 'success');
+                showToast('PDF berwarna beserta gambar berhasil diunduh!', 'success');
             } catch (err) {
                 console.error('PDF generation error:', err);
                 showToast('Gagal menyimpan PDF. Gunakan tombol Cetak (A4) -> Save as PDF.', 'error');
             } finally {
-                iframe.remove();
+                overlay.remove();
             }
         };
 
