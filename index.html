@@ -3210,28 +3210,70 @@
             await new Promise(r => setTimeout(r, 250));
 
             try {
-                await html2pdf()
-                    .set({
-                        margin: [6, 6, 6, 6],
-                        filename: `${filePrefix}_${Date.now()}.pdf`,
-                        image: { type: 'jpeg', quality: 0.96 },
-                        html2canvas: {
-                            scale: 2,
-                            useCORS: true,
-                            allowTaint: false,
-                            backgroundColor: '#ffffff',
-                            scrollX: 0,
-                            scrollY: 0,
-                            windowWidth: 794
-                        },
-                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-                    })
-                    .from(wrapper)
-                    .save();
+                // Simpan posisi scroll lalu gulir ke atas sementara agar html2canvas merender dari koordinat (0,0)
+                const prevScrollX = window.scrollX;
+                const prevScrollY = window.scrollY;
+                window.scrollTo(0, 0);
+
+                wrapper.style.position = 'absolute';
+                wrapper.style.left = '0';
+                wrapper.style.top = '0';
+
+                await new Promise(r => setTimeout(r, 150));
+
+                // Tangkap elemen langsung menggunakan html2canvas dengan mengabaikan stylesheet eksternal penyebab blank
+                const canvas = await window.html2canvas(wrapper, {
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: '#ffffff',
+                    logging: false,
+                    x: 0,
+                    y: 0,
+                    scrollX: 0,
+                    scrollY: 0,
+                    windowWidth: 794,
+                    windowHeight: wrapper.scrollHeight + 40,
+                    ignoreElements: (el) => el.tagName === 'LINK' && el.href && el.href.includes('fonts.googleapis.com')
+                });
+
+                window.scrollTo(prevScrollX, prevScrollY);
+
+                const imgData = canvas.toDataURL('image/jpeg', 0.96);
+                const JsPdfClass = (window.jspdf && window.jspdf.jsPDF) ? window.jspdf.jsPDF : window.jsPDF;
+                const pdf = new JsPdfClass({
+                    orientation: 'portrait',
+                    unit: 'mm',
+                    format: 'a4'
+                });
+
+                const pageWidth = pdf.internal.pageSize.getWidth();
+                const pageHeight = pdf.internal.pageSize.getHeight();
+                const margin = 6;
+                const usableWidth = pageWidth - margin * 2;
+                const usableHeight = pageHeight - margin * 2;
+
+                const imgWidth = usableWidth;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+                let heightLeft = imgHeight;
+                let position = margin;
+
+                pdf.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
+                heightLeft -= usableHeight;
+
+                while (heightLeft > 0) {
+                    position = heightLeft - imgHeight + margin;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
+                    heightLeft -= usableHeight;
+                }
+
+                pdf.save(`${filePrefix}_${Date.now()}.pdf`);
                 showToast('PDF berwarna berhasil diunduh!', 'success');
             } catch (err) {
-                console.error(err);
-                showToast('Gagal menyimpan PDF.', 'error');
+                console.error('PDF generation error:', err);
+                showToast('Gagal menyimpan PDF. Coba gunakan tombol Cetak (A4) -> Save as PDF.', 'error');
             } finally {
                 overlay.remove();
                 wrapper.remove();
