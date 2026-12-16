@@ -49,10 +49,10 @@
                 size: A4 portrait;
                 margin: 8mm;
             }
-            /* Optimalisasi Grid Cetak ID Card B2 di Kertas A4 (2 kolom per baris) */
+            /* Optimalisasi Grid Cetak ID Card B2 (72mm x 110mm) di Kertas A4 (2 kolom per baris) */
             #print-area #idcard-print-container {
                 display: grid !important;
-                grid-template-columns: repeat(2, 85mm) !important;
+                grid-template-columns: repeat(2, 72mm) !important;
                 gap: 8mm !important;
                 justify-content: center !important;
             }
@@ -734,7 +734,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h1 class="text-2xl font-bold text-slate-900">Generator ID Card Peserta (Ukuran B2)</h1>
-                        <p class="text-sm text-slate-500">Standar ukuran ID Card B2 (85 mm × 124 mm). Cetak atau simpan sebagai PDF A4.</p>
+                        <p class="text-sm text-slate-500">Standar ukuran ID Card B2 (72 mm × 110 mm). Cetak atau simpan sebagai PDF A4.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
                         <select id="idcard-team-select" onchange="renderIdCards()" class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold text-emerald-800 focus:ring-2 focus:ring-emerald-500 outline-none">
@@ -756,7 +756,7 @@
                     </div>
                 </div>
 
-                <!-- Grid Kartu ID Card B2 (85mm x 124mm) -->
+                <!-- Grid Kartu ID Card B2 (72mm x 110mm) -->
                 <div id="idcard-print-container" class="flex flex-wrap gap-5 justify-center sm:justify-start">
                     <!-- Rendered dynamically -->
                 </div>
@@ -976,7 +976,7 @@
                                 <i data-lucide="trophy" class="w-4 h-4 text-emerald-600"></i>
                                 Manajemen Kompetisi & Kategori Usia
                             </h2>
-                            <p class="text-xs text-slate-400">Daftar ini akan muncul sebagai pilihan kategori usia tim dan judul lembar pengesahan</p>
+                            <p class="text-xs text-slate-400">Daftar ini akan muncul sebagai pilihan kategori usia tim, logo kompetisi, dan judul lembar pengesahan</p>
                         </div>
                         <button type="button" onclick="openAddCompetitionModal()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5 self-start sm:self-auto">
                             <i data-lucide="plus" class="w-4 h-4"></i>
@@ -987,7 +987,7 @@
                         <table class="w-full text-left border-collapse">
                             <thead class="bg-slate-50">
                                 <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
-                                    <th class="py-3 px-4">Nama Kompetisi / Turnamen</th>
+                                    <th class="py-3 px-4">Logo & Nama Kompetisi</th>
                                     <th class="py-3 px-4">Kategori Usia</th>
                                     <th class="py-3 px-4">Batasan Tahun / Keterangan</th>
                                     <th class="py-3 px-4 text-right">Aksi</th>
@@ -1000,37 +1000,28 @@
                     </div>
                 </div>
 
-                <!-- Daftar Tim Terdaftar & Data Manajer Lengkap Per Tim -->
+                <!-- Daftar Tim Terdaftar (Dikelompokkan Per Kompetisi) -->
                 <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
                     <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <h2 class="font-bold text-slate-800 text-sm flex items-center gap-2">
                                 <i data-lucide="flag" class="w-4 h-4 text-emerald-600"></i>
-                                Daftar Tim Terdaftar, Data Manajer & Database Lengkap
+                                Daftar Tim Terdaftar (Dikelompokkan Berdasarkan Kompetisi)
                             </h2>
-                            <p class="text-xs text-slate-400">Seluruh data manajer tim ditampilkan di bawah. Klik "Verifikasi & Detail" untuk memeriksa/mengedit pemain & official tiap tim</p>
+                            <p class="text-xs text-slate-400">Sinkronisasi real-time cepat. Klik "Verifikasi & Detail" untuk menyetujui tim, pemain, atau official</p>
                         </div>
-                        <button type="button" onclick="refreshAdminTeamsOverview()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition flex items-center gap-1.5 self-start sm:self-auto">
-                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                            Muat Ulang Data Tim
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                            <select id="admin-filter-team-comp" onchange="renderAdminTeamsGrouped()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="ALL">Semua Kompetisi</option>
+                            </select>
+                            <button type="button" onclick="refreshAdminTeamsOverview(true)" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition flex items-center gap-1.5">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                Sinkronkan Cepat
+                            </button>
+                        </div>
                     </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead class="bg-slate-50">
-                                <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
-                                    <th class="py-3 px-4">Nama Tim / Klub</th>
-                                    <th class="py-3 px-4">Data Manajer Tim</th>
-                                    <th class="py-3 px-4">Akun Pengelola</th>
-                                    <th class="py-3 px-4">Kategori & Kota</th>
-                                    <th class="py-3 px-4 text-center">Skuad & Official</th>
-                                    <th class="py-3 px-4 text-right">Aksi & Unduh PDF</th>
-                                </tr>
-                            </thead>
-                            <tbody id="table-admin-teams" class="divide-y divide-slate-100 text-sm">
-                                <tr><td colspan="6" class="py-8 text-center text-slate-400">Memuat daftar tim terdaftar...</td></tr>
-                            </tbody>
-                        </table>
+                    <div id="admin-teams-grouped-container" class="p-4 space-y-5">
+                        <p class="py-8 text-center text-slate-400 text-sm">Memuat daftar tim terdaftar...</p>
                     </div>
                 </div>
             </section>
@@ -1333,6 +1324,16 @@
             </div>
             <form id="form-admin-add-comp" class="space-y-4">
                 <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Logo Kompetisi / Turnamen</label>
+                    <div class="flex items-center gap-3">
+                        <img id="comp-logo-preview" data-brand-logo class="w-12 h-12 rounded-xl object-contain border border-slate-200 bg-slate-950 p-0.5 shrink-0">
+                        <div class="flex-1">
+                            <input type="file" id="comp-logo-file" accept="image/*" onchange="handleImageUpload(this, 'comp-logo', 'comp-logo-preview')" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer">
+                            <input type="hidden" id="comp-logo">
+                        </div>
+                    </div>
+                </div>
+                <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kompetisi / Turnamen *</label>
                     <input type="text" id="comp-name" required placeholder="Contoh: Piala Soeratin / Liga Pelajar 2026" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
@@ -1558,6 +1559,7 @@
             getDoc, 
             getDocs,
             collection, 
+            collectionGroup,
             onSnapshot, 
             addDoc, 
             updateDoc, 
@@ -1593,7 +1595,6 @@
         </svg>`;
         const BRAND_SVG_DATA_URI = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(BRAND_SVG)}`;
         let BRAND_LOGO_URL = BRAND_SVG_DATA_URI;
-        let BRAND_FALLBACK_URL = BRAND_SVG_DATA_URI;
 
         const brandLogoReadyPromise = new Promise((resolve) => {
             const img = new Image();
@@ -1606,7 +1607,6 @@
                     ctx.drawImage(img, 0, 0, 240, 240);
                     const pngUrl = canvas.toDataURL('image/png');
                     BRAND_LOGO_URL = pngUrl;
-                    BRAND_FALLBACK_URL = pngUrl;
                     document.querySelectorAll('img[data-brand-logo]').forEach(el => {
                         if (!el.src || el.src.startsWith('data:image/svg+xml')) {
                             el.src = pngUrl;
@@ -2207,6 +2207,7 @@
                 renderAdminUsers();
                 refreshAdminTeamsOverview();
             });
+            refreshAdminTeamsOverview();
         }
 
         // ==========================================
@@ -2218,14 +2219,15 @@
             const currentCat = teamCatSelect.value;
 
             const defaults = ['U-8', 'U-10', 'U-12', 'U-14', 'U-15', 'U-17', 'Umum'];
-            let optionsHtml = '<option value="">-- Pilih Kategori Usia / Kompetisi --</option>';
-
-            if (competitionsList.length > 0) {
-                competitionsList.forEach(c => {
-                    const label = `${c.name} (${c.ageGroup})`;
-                    optionsHtml += `<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`;
-                });
-            }
+        function getCompetitionLogoForTeam(team) {
+            if (!team) return BRAND_LOGO_URL;
+            const cat = String(team.category || '').trim().toLowerCase();
+            const found = competitionsList.find(c => {
+                const label = `${c.name} (${c.ageGroup})`.trim().toLowerCase();
+                return label === cat || cat.includes(String(c.name || '').trim().toLowerCase());
+            });
+            return (found && found.logo) ? found.logo : BRAND_LOGO_URL;
+        }
             defaults.forEach(age => {
                 optionsHtml += `<option value="${age}">Kategori ${age}</option>`;
             });
@@ -2437,590 +2439,54 @@
         };
 
         // ==========================================
-        // DASHBOARD UI UPDATE
-        // ==========================================
-        function updateDashboardUI() {
-            const activeTeam = (isVerifiedAdmin ? adminAllTeamsCache : userTeams).find(t => t.id === activeTeamId) || teamData;
-            document.getElementById('dash-team-name').textContent = activeTeam?.name || 'Nama Tim Belum Diatur';
-            document.getElementById('dash-team-category').textContent = activeTeam?.category || 'Kategori Umum';
-            document.getElementById('dash-team-city').textContent = activeTeam?.city || 'Kota / Kabupaten Asal';
-            document.getElementById('dash-team-logo').src = activeTeam?.logo || BRAND_LOGO_URL;
-
-            const totalPlayers = playersList.length;
-            const totalOfficials = officialsList.length;
-            const gkCount = playersList.filter(p => p.position === 'GK').length;
-            const dfCount = playersList.filter(p => p.position === 'DF').length;
-            const mfCount = playersList.filter(p => p.position === 'MF').length;
-            const fwCount = playersList.filter(p => p.position === 'FW').length;
-
-            document.getElementById('stat-total-pemain').textContent = totalPlayers;
-            document.getElementById('stat-total-official').textContent = totalOfficials;
-            document.getElementById('stat-gk').textContent = gkCount;
-            document.getElementById('stat-idcard').textContent = totalPlayers + totalOfficials;
-
-            const pct = (n) => totalPlayers > 0 ? Math.round((n / totalPlayers) * 100) : 0;
-            document.getElementById('pos-gk').textContent = gkCount;
-            document.getElementById('bar-gk').style.width = `${pct(gkCount)}%`;
-            document.getElementById('pos-df').textContent = dfCount;
-            document.getElementById('bar-df').style.width = `${pct(dfCount)}%`;
-            document.getElementById('pos-mf').textContent = mfCount;
-            document.getElementById('bar-mf').style.width = `${pct(mfCount)}%`;
-            document.getElementById('pos-fw').textContent = fwCount;
-            document.getElementById('bar-fw').style.width = `${pct(fwCount)}%`;
-
-            const dashOffList = document.getElementById('dash-official-list');
-            if (officialsList.length === 0) {
-                dashOffList.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">Belum ada data official.</p>';
-            } else {
-                dashOffList.innerHTML = officialsList.slice(0, 5).map(off => `
-                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                        <div class="flex items-center gap-3">
-                            <img src="${off.photo || 'https://placehold.co/60x60/fef3c7/92400e?text=OFF'}" class="w-9 h-9 rounded-lg object-cover object-top">
-                            <div>
-                                <p class="text-xs font-bold text-slate-800">${escapeHtml(off.name)}</p>
-                                <p class="text-[11px] text-slate-500">${escapeHtml(off.role)}</p>
-                            </div>
-                        </div>
-                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${off.verified ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
-                            ${off.verified ? 'Terverifikasi' : 'Menunggu'}
-                        </span>
-                    </div>
-                `).join('');
-            }
-        }
-
-        // ==========================================
-        // OFFICIALS CRUD
-        // ==========================================
-        window.openOfficialModal = function(offId = null, targetAccKey = null, targetTeamId = null) {
-            if (userTeams.length === 0 && !isVerifiedAdmin) {
-                showToast('Silakan simpan data profil tim terlebih dahulu.', 'warning');
-                return;
-            }
-            const form = document.getElementById('form-official');
-            form.reset();
-            document.getElementById('official-id').value = '';
-            document.getElementById('official-target-acc-key').value = targetAccKey || activeAccountKey || '';
-            document.getElementById('official-target-team-id').value = targetTeamId || activeTeamId || '';
-            document.getElementById('official-photo').value = '';
-            document.getElementById('official-photo-preview').src = 'https://placehold.co/80x80/fef3c7/92400e?text=FOTO';
-
-            if (offId) {
-                const off = officialsList.find(o => o.id === offId) ||
-                    (activeAdminInspectTeam && activeAdminInspectTeam.officials.find(o => o.id === offId));
-                if (off) {
-                    if (!isVerifiedAdmin && off.verified) {
-                        showToast('Data official yang sudah terverifikasi Admin tidak dapat diedit.', 'error');
-                        return;
-                    }
-                    document.getElementById('official-modal-title').textContent = 'Edit Data Official';
-                    document.getElementById('official-id').value = off.id;
-                    document.getElementById('official-target-team-id').value = off.teamId || targetTeamId || activeTeamId || '';
-                    document.getElementById('official-name').value = off.name || '';
-                    document.getElementById('official-role').value = off.role || 'Pelatih Kepala';
-                    document.getElementById('official-license').value = off.license || '';
-                    document.getElementById('official-phone').value = off.phone || '';
-                    document.getElementById('official-photo').value = off.photo || '';
-                    if (off.photo) document.getElementById('official-photo-preview').src = off.photo;
-                }
-            } else {
-                document.getElementById('official-modal-title').textContent = 'Tambah Official Tim';
-            }
-            document.getElementById('official-modal').classList.remove('hidden');
-        };
-
-        window.closeOfficialModal = function() {
-            document.getElementById('official-modal').classList.add('hidden');
-        };
-
-        document.getElementById('form-official').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const offId = document.getElementById('official-id').value;
-            const targetAcc = document.getElementById('official-target-acc-key').value || activeAccountKey;
-            const targetTeamId = document.getElementById('official-target-team-id').value || activeTeamId;
-            const teamsSource = isVerifiedAdmin ? adminAllTeamsCache : userTeams;
-            const currentTeam = teamsSource.find(t => t.id === targetTeamId) || teamsSource[0];
-
-            if (!isVerifiedAdmin && offId) {
-                const existingOff = officialsList.find(o => o.id === offId);
-                if (existingOff && existingOff.verified) {
-                    showToast('Data official yang sudah terverifikasi Admin tidak dapat diubah.', 'error');
-                    return;
-                }
-            }
-
-            const payload = {
-                name: document.getElementById('official-name').value.trim(),
-                role: document.getElementById('official-role').value,
-                license: document.getElementById('official-license').value.trim(),
-                phone: document.getElementById('official-phone').value.trim(),
-                photo: document.getElementById('official-photo').value || '',
-                teamId: currentTeam ? currentTeam.id : '',
-                teamName: currentTeam ? currentTeam.name : '',
-                updatedAt: new Date().toISOString()
-            };
-
-            try {
-                if (offId) {
-                    await updateDoc(doc(db, 'artifacts', appId, 'users', targetAcc, 'officials', offId), payload);
-                    showToast('Data official diperbarui!', 'success');
-                } else {
-                    payload.verified = false;
-                    payload.createdAt = new Date().toISOString();
-                    await addDoc(collection(db, 'artifacts', appId, 'users', targetAcc, 'officials'), payload);
-                    showToast('Official berhasil ditambahkan!', 'success');
-                }
-                closeOfficialModal();
-                if (isVerifiedAdmin && activeAdminInspectTeam) {
-                    await refreshAdminTeamsOverview();
-                    openAdminTeamDetailModal(activeAdminInspectTeam.ownerAccountKey, activeAdminInspectTeam.id);
-                }
-            } catch (err) {
-                showToast('Gagal menyimpan data official.', 'error');
-            }
-        });
-
-        function renderOfficials() {
-            const tbody = document.getElementById('table-officials');
-            if (officialsList.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">Belum ada data official.</td></tr>';
-                return;
-            }
-            tbody.innerHTML = officialsList.map(off => {
-                const isLocked = !isVerifiedAdmin && off.verified;
-                return `
-                <tr class="hover:bg-slate-50/70">
-                    <td class="py-3 px-4 font-semibold text-slate-800 flex items-center gap-2.5">
-                        <img src="${off.photo || 'https://placehold.co/60x60/fef3c7/92400e?text=OFF'}" class="w-9 h-9 rounded-lg object-cover object-top border border-slate-200">
-                        <div>
-                            <div>${escapeHtml(off.name)}</div>
-                            <div class="text-[11px] text-slate-400">${escapeHtml(off.teamName || '')}</div>
-                        </div>
-                    </td>
-                    <td class="py-3 px-4 text-slate-600">${escapeHtml(off.role)}</td>
-                    <td class="py-3 px-4 text-slate-600">${escapeHtml(off.license || '-')}</td>
-                    <td class="py-3 px-4 text-slate-600">${escapeHtml(off.phone || '-')}</td>
-                    <td class="py-3 px-4">
-                        <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full inline-flex items-center gap-1 ${off.verified ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
-                            ${off.verified ? '<i data-lucide="lock" class="w-3 h-3"></i> Terverifikasi' : 'Menunggu'}
-                        </span>
-                    </td>
-                    <td class="py-3 px-4 text-right space-x-1">
-                        ${isLocked
-                            ? '<span class="text-[11px] text-slate-400 italic">Terkunci Admin</span>'
-                            : `
-                                <button type="button" onclick="openOfficialModal('${escapeHtml(off.id)}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
-                                <button type="button" onclick="deleteOfficial('${escapeHtml(off.id)}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Hapus"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                            `
-                        }
-                    </td>
-                </tr>
-                `;
-            }).join('');
-            if (window.lucide) lucide.createIcons();
-        }
-
-        window.deleteOfficial = async function(offId, targetAcc = null) {
-            const acc = targetAcc || activeAccountKey;
-            const existingOff = officialsList.find(o => o.id === offId);
-            if (!isVerifiedAdmin && existingOff && existingOff.verified) {
-                showToast('Data official yang sudah terverifikasi Admin tidak dapat dihapus.', 'error');
-                return;
-            }
-            const ok = await showConfirm('Hapus Official', 'Yakin ingin menghapus data official ini?');
-            if (!ok) return;
-            try {
-                await deleteDoc(doc(db, 'artifacts', appId, 'users', acc, 'officials', offId));
-                showToast('Data official dihapus.', 'success');
-                if (isVerifiedAdmin && activeAdminInspectTeam) {
-                    await refreshAdminTeamsOverview();
-                    openAdminTeamDetailModal(activeAdminInspectTeam.ownerAccountKey, activeAdminInspectTeam.id);
-                }
-            } catch (e) {
-                showToast('Gagal menghapus official.', 'error');
-            }
-        };
-
-        // ==========================================
-        // PLAYERS CRUD
-        // ==========================================
-        window.openPlayerModal = function(playerId = null, targetAccKey = null) {
-            const teamsSource = isVerifiedAdmin ? adminAllTeamsCache : userTeams;
-            if (teamsSource.length === 0) {
-                showToast('Silakan daftarkan profil tim terlebih dahulu sebelum menambah pemain.', 'warning');
-                return;
-            }
-            populateTeamDropdowns();
-            const form = document.getElementById('form-player');
-            form.reset();
-            document.getElementById('player-id').value = '';
-            document.getElementById('player-target-acc-key').value = targetAccKey || activeAccountKey || '';
-            document.getElementById('player-photo').value = '';
-            document.getElementById('player-doc').value = '';
-            document.getElementById('player-photo-preview').src = 'https://placehold.co/80x80/e2e8f0/475569?text=FOTO';
-            document.getElementById('player-doc-preview').src = 'https://placehold.co/80x80/f1f5f9/64748b?text=DOK';
-
-            if (activeTeamId) {
-                document.getElementById('player-team-id').value = activeTeamId;
-            } else if (teamsSource[0]) {
-                document.getElementById('player-team-id').value = teamsSource[0].id;
-            }
-
-            if (playerId) {
-                const p = playersList.find(item => item.id === playerId) ||
-                    (activeAdminInspectTeam && activeAdminInspectTeam.players.find(item => item.id === playerId));
-                if (p) {
-                    if (!isVerifiedAdmin && p.verified) {
-                        showToast('Data pemain yang sudah terverifikasi Admin tidak dapat diedit.', 'error');
-                        return;
-                    }
-                    document.getElementById('player-modal-title').textContent = 'Edit Data Pemain';
-                    document.getElementById('player-id').value = p.id;
-                    document.getElementById('player-team-id').value = p.teamId || '';
-                    document.getElementById('player-name').value = p.name || '';
-                    document.getElementById('player-number').value = p.number || '';
-                    document.getElementById('player-position').value = p.position || 'MF';
-                    document.getElementById('player-dob').value = p.dob || '';
-                    document.getElementById('player-nik').value = p.nik || '';
-                    document.getElementById('player-physique').value = p.physique || '';
-                    document.getElementById('player-photo').value = p.photo || '';
-                    document.getElementById('player-doc').value = p.doc || '';
-                    if (p.photo) document.getElementById('player-photo-preview').src = p.photo;
-                    if (p.doc) document.getElementById('player-doc-preview').src = p.doc;
-                }
-            } else {
-                document.getElementById('player-modal-title').textContent = 'Tambah Pemain Baru';
-            }
-            document.getElementById('player-modal').classList.remove('hidden');
-        };
-
-        window.closePlayerModal = function() {
-            document.getElementById('player-modal').classList.add('hidden');
-        };
-
-        document.getElementById('form-player').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const playerId = document.getElementById('player-id').value;
-            const targetAcc = document.getElementById('player-target-acc-key').value || activeAccountKey;
-            const selectedTeamId = document.getElementById('player-team-id').value;
-            const teamsSource = isVerifiedAdmin ? adminAllTeamsCache : userTeams;
-            const selectedTeam = teamsSource.find(t => t.id === selectedTeamId);
-
-            if (!isVerifiedAdmin && playerId) {
-                const existingPlayer = playersList.find(p => p.id === playerId);
-                if (existingPlayer && existingPlayer.verified) {
-                    showToast('Data pemain yang sudah terverifikasi Admin tidak dapat diubah.', 'error');
-                    return;
-                }
-            }
-
-            const payload = {
-                teamId: selectedTeamId,
-                teamName: selectedTeam ? selectedTeam.name : '',
-                name: document.getElementById('player-name').value.trim(),
-                number: document.getElementById('player-number').value.trim(),
-                position: document.getElementById('player-position').value,
-                dob: document.getElementById('player-dob').value,
-                nik: document.getElementById('player-nik').value.trim(),
-                physique: document.getElementById('player-physique').value.trim(),
-                photo: document.getElementById('player-photo').value || '',
-                doc: document.getElementById('player-doc').value || '',
-                updatedAt: new Date().toISOString()
-            };
-
-            try {
-                if (playerId) {
-                    await updateDoc(doc(db, 'artifacts', appId, 'users', targetAcc, 'players', playerId), payload);
-                    showToast('Biodata pemain berhasil diperbarui!', 'success');
-                } else {
-                    payload.verified = false;
-                    payload.createdAt = new Date().toISOString();
-                    await addDoc(collection(db, 'artifacts', appId, 'users', targetAcc, 'players'), payload);
-                    showToast('Pemain baru berhasil didaftarkan!', 'success');
-                }
-                closePlayerModal();
-                if (isVerifiedAdmin && activeAdminInspectTeam) {
-                    await refreshAdminTeamsOverview();
-                    openAdminTeamDetailModal(activeAdminInspectTeam.ownerAccountKey, activeAdminInspectTeam.id);
-                }
-            } catch (err) {
-                console.error(err);
-                showToast('Gagal menyimpan data pemain.', 'error');
-            }
-        });
-
-        window.renderPlayers = function() {
-            const tbody = document.getElementById('table-players');
-            const query = (document.getElementById('search-player')?.value || '').toLowerCase();
-            const teamFilter = document.getElementById('filter-player-team')?.value || 'ALL';
-            const posFilter = document.getElementById('filter-position')?.value || 'ALL';
-
-            const filtered = playersList.filter(p => {
-                const matchQuery = (p.name || '').toLowerCase().includes(query) || String(p.number || '').includes(query);
-                const matchTeam = teamFilter === 'ALL' || p.teamId === teamFilter;
-                const matchPos = posFilter === 'ALL' || p.position === posFilter;
-                return matchQuery && matchTeam && matchPos;
-            });
-
-            if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400">Tidak ada data pemain yang sesuai.</td></tr>';
-                return;
-            }
-
-            tbody.innerHTML = filtered.map(p => {
-                const isLocked = !isVerifiedAdmin && p.verified;
-                return `
-                <tr class="hover:bg-slate-50/70">
-                    <td class="py-3 px-4 font-extrabold text-emerald-700">#${escapeHtml(p.number || '-')}</td>
-                    <td class="py-3 px-4">
-                        <div class="flex items-center gap-3">
-                            <img src="${p.photo || 'https://placehold.co/60x60/e2e8f0/475569?text=PLY'}" class="w-9 h-9 rounded-lg object-cover object-top border border-slate-200">
-                            <div>
-                                <p class="font-bold text-slate-800">${escapeHtml(p.name)}</p>
-                                <p class="text-[11px] text-slate-400">NIK: ${escapeHtml(p.nik || '-')}</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="py-3 px-4 text-xs font-semibold text-slate-700">${escapeHtml(p.teamName || '-')}</td>
-                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-700">${escapeHtml(p.position)}</span></td>
-                    <td class="py-3 px-4 text-slate-600 text-xs">${escapeHtml(p.dob || '-')}</td>
-                    <td class="py-3 px-4">
-                        ${p.doc ? `<button type="button" onclick="openDocPreviewModal('${escapeHtml(p.name)}', '${p.doc}')" class="px-2.5 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-[11px] font-semibold">Lihat Dokumen</button>` : '<span class="text-xs text-slate-400">-</span>'}
-                    </td>
-                    <td class="py-3 px-4">
-                        <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full inline-flex items-center gap-1 ${p.verified ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
-                            ${p.verified ? '<i data-lucide="lock" class="w-3 h-3"></i> Terverifikasi' : 'Menunggu'}
-                        </span>
-                    </td>
-                    <td class="py-3 px-4 text-right space-x-1">
-                        ${isLocked
-                            ? '<span class="text-[11px] text-slate-400 italic">Terkunci Admin</span>'
-                            : `
-                                <button type="button" onclick="openPlayerModal('${escapeHtml(p.id)}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
-                                <button type="button" onclick="deletePlayer('${escapeHtml(p.id)}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition" title="Hapus"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                            `
-                        }
-                    </td>
-                </tr>
-                `;
-            }).join('');
-            if (window.lucide) lucide.createIcons();
-        };
-
-        window.deletePlayer = async function(playerId, targetAcc = null) {
-            const acc = targetAcc || activeAccountKey;
-            const existingPlayer = playersList.find(p => p.id === playerId);
-            if (!isVerifiedAdmin && existingPlayer && existingPlayer.verified) {
-                showToast('Data pemain yang sudah terverifikasi Admin tidak dapat dihapus.', 'error');
-                return;
-            }
-            const ok = await showConfirm('Hapus Pemain', 'Yakin ingin menghapus data pemain ini?');
-            if (!ok) return;
-            try {
-                await deleteDoc(doc(db, 'artifacts', appId, 'users', acc, 'players', playerId));
-                showToast('Pemain berhasil dihapus.', 'success');
-                if (isVerifiedAdmin && activeAdminInspectTeam) {
-                    await refreshAdminTeamsOverview();
-                    openAdminTeamDetailModal(activeAdminInspectTeam.ownerAccountKey, activeAdminInspectTeam.id);
-                }
-            } catch (e) {
-                showToast('Gagal menghapus pemain.', 'error');
-            }
-        };
-
-        window.openDocPreviewModal = function(titleLabel, imgSrc) {
-            document.getElementById('doc-preview-modal-title').textContent = titleLabel;
-            document.getElementById('doc-preview-modal-img').src = imgSrc;
-            document.getElementById('doc-preview-download-link').href = imgSrc;
-            document.getElementById('doc-preview-download-link').download = `${titleLabel.replace(/[^a-zA-Z0-9_-]/g, '_')}.jpg`;
-            document.getElementById('doc-preview-modal').classList.remove('hidden');
-        };
-
-        window.closeDocPreviewModal = function() {
-            document.getElementById('doc-preview-modal').classList.add('hidden');
-        };
-
-        // ==========================================
-        // DSP PEMAIN (DAFTAR SUSUNAN PEMAIN)
-        // ==========================================
-        window.renderDspSelectionLists = function() {
-            const teamId = document.getElementById('dsp-team-select').value;
-            const playersBox = document.getElementById('dsp-players-checklist');
-            const officialsBox = document.getElementById('dsp-officials-checklist');
-
-            const teamPlayers = playersList.filter(p => !teamId || p.teamId === teamId);
-            const teamOfficials = officialsList.filter(o => !teamId || o.teamId === teamId || !o.teamId);
-
-            if (teamPlayers.length === 0) {
-                playersBox.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Belum ada pemain pada tim ini.</p>';
-            } else {
-                playersBox.innerHTML = teamPlayers.map(p => {
-                    const isInti = dspSelectionState.inti.includes(p.id);
-                    const isCad = dspSelectionState.cadangan.includes(p.id);
-                    return `
-                        <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 bg-slate-50/70 text-xs">
-                            <div>
-                                <span class="font-extrabold text-emerald-700 mr-1.5">#${escapeHtml(p.number || '-')}</span>
-                                <span class="font-bold text-slate-800">${escapeHtml(p.name)}</span>
-                                <span class="ml-1.5 px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[10px] font-bold">${escapeHtml(p.position)}</span>
-                            </div>
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="toggleDspPlayer('${escapeHtml(p.id)}', 'inti')" class="px-2.5 py-1 rounded-lg font-bold transition ${isInti ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-emerald-50'}">Inti</button>
-                                <button type="button" onclick="toggleDspPlayer('${escapeHtml(p.id)}', 'cadangan')" class="px-2.5 py-1 rounded-lg font-bold transition ${isCad ? 'bg-amber-500 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-amber-50'}">Cadangan</button>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            }
-
-            if (teamOfficials.length === 0) {
-                officialsBox.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Belum ada data official.</p>';
-            } else {
-                officialsBox.innerHTML = teamOfficials.map(o => {
-                    const checked = dspSelectionState.official.includes(o.id);
-                    return `
-                        <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 bg-slate-50/70 text-xs cursor-pointer">
-                            <div>
-                                <p class="font-bold text-slate-800">${escapeHtml(o.name)}</p>
-                                <p class="text-[11px] text-slate-500">${escapeHtml(o.role)}</p>
-                            </div>
-                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleDspOfficial('${escapeHtml(o.id)}')" class="w-4 h-4 accent-emerald-600 rounded">
-                        </label>
-                    `;
-                }).join('');
-            }
-            document.getElementById('dsp-count-inti').textContent = dspSelectionState.inti.length;
-            document.getElementById('dsp-count-cadangan').textContent = dspSelectionState.cadangan.length;
-            document.getElementById('dsp-count-official').textContent = dspSelectionState.official.length;
-        };
-
-        window.toggleDspPlayer = function(playerId, slot) {
-            dspSelectionState.inti = dspSelectionState.inti.filter(id => id !== playerId);
-            dspSelectionState.cadangan = dspSelectionState.cadangan.filter(id => id !== playerId);
-            if (slot === 'inti') dspSelectionState.inti.push(playerId);
-            if (slot === 'cadangan') dspSelectionState.cadangan.push(playerId);
-            renderDspSelectionLists();
-            renderDspDocument();
-        };
-
-        window.toggleDspOfficial = function(offId) {
-            if (dspSelectionState.official.includes(offId)) {
-                dspSelectionState.official = dspSelectionState.official.filter(id => id !== offId);
-            } else {
-                dspSelectionState.official.push(offId);
-            }
-            renderDspSelectionLists();
-            renderDspDocument();
-        };
-
-        window.renderDspDocument = function() {
-            const teamId = document.getElementById('dsp-team-select').value;
-            const teamsSource = isVerifiedAdmin ? adminAllTeamsCache : userTeams;
-            const team = teamsSource.find(t => t.id === teamId) || teamsSource[0] || teamData;
-
-            const opp = document.getElementById('dsp-opponent').value.trim() || '........................';
-            const dt = document.getElementById('dsp-datetime').value.trim() || '-';
-            const venue = document.getElementById('dsp-venue-jersey').value.trim() || '-';
-
-            document.getElementById('dsp-doc-logo').src = team?.logo || BRAND_LOGO_URL;
-            document.getElementById('dsp-doc-team-name').textContent = team?.name || 'NAMA TIM';
-            document.getElementById('dsp-doc-category').textContent = team?.category || 'UMUM';
-            document.getElementById('dsp-doc-match').textContent = `${team?.name || 'TIM'} VS ${opp}`;
-            document.getElementById('dsp-doc-datetime').textContent = dt;
-            document.getElementById('dsp-doc-venue').textContent = venue;
-            document.getElementById('dsp-doc-manager').textContent = team?.manager || '-';
-            document.getElementById('dsp-doc-sign-team').textContent = team?.manager ? `( ${team.manager} )` : '( ........................... )';
-
-            const intiPlayers = dspSelectionState.inti.map(id => playersList.find(p => p.id === id)).filter(Boolean);
-            const cadPlayers = dspSelectionState.cadangan.map(id => playersList.find(p => p.id === id)).filter(Boolean);
-            const benchOffs = dspSelectionState.official.map(id => officialsList.find(o => o.id === id)).filter(Boolean);
-
-            document.getElementById('dsp-doc-inti-body').innerHTML = intiPlayers.length === 0
-                ? '<tr><td colspan="6" class="border border-slate-500 py-2 text-center text-slate-400">Belum ada pemain inti dipilih</td></tr>'
-                : intiPlayers.map((p, idx) => `
-                    <tr>
-                        <td class="border border-slate-500 py-1 px-2 text-center">${idx + 1}</td>
-                        <td class="border border-slate-500 py-1 px-2 text-center font-bold">${escapeHtml(p.number || '-')}</td>
-                        <td class="border border-slate-500 py-1 px-2 font-semibold uppercase">${escapeHtml(p.name)}</td>
-                        <td class="border border-slate-500 py-1 px-2 text-center">${escapeHtml(p.position)}</td>
-                        <td class="border border-slate-500 py-1 px-2 text-center">${p.position === 'GK' ? 'GK' : '-'}</td>
-                        <td class="border border-slate-500 py-1 px-2 text-center">${p.verified ? 'SAH' : 'PENDING'}</td>
-                    </tr>
-                `).join('');
-
-            document.getElementById('dsp-doc-cadangan-body').innerHTML = cadPlayers.length === 0
-                ? '<tr><td colspan="6" class="border border-slate-500 py-2 text-center text-slate-400">Belum ada pemain cadangan dipilih</td></tr>'
-                : cadPlayers.map((p, idx) => `
-                    <tr>
-                        <td class="border border-slate-500 py-1 px-2 text-center">${idx + 1}</td>
-                        <td class="border border-slate-500 py-1 px-2 text-center font-bold">${escapeHtml(p.number || '-')}</td>
-                        <td class="border border-slate-500 py-1 px-2 font-semibold uppercase">${escapeHtml(p.name)}</td>
-                        <td class="border border-slate-500 py-1 px-2 text-center">${escapeHtml(p.position)}</td>
-                        <td class="border border-slate-500 py-1 px-2 text-center">${escapeHtml(p.dob || '-')}</td>
-                        <td class="border border-slate-500 py-1 px-2 text-center">${p.verified ? 'SAH' : 'PENDING'}</td>
-                    </tr>
-                `).join('');
-
-            document.getElementById('dsp-doc-official-body').innerHTML = benchOffs.length === 0
-                ? '<tr><td colspan="4" class="border border-slate-500 py-2 text-center text-slate-400">Belum ada official bench dipilih</td></tr>'
-                : benchOffs.map((o, idx) => `
-                    <tr>
-                        <td class="border border-slate-500 py-1 px-2 text-center">${idx + 1}</td>
-                        <td class="border border-slate-500 py-1 px-2 font-semibold uppercase">${escapeHtml(o.name)}</td>
-                        <td class="border border-slate-500 py-1 px-2">${escapeHtml(o.role)}</td>
-                        <td class="border border-slate-500 py-1 px-2 text-center">${o.verified ? 'SAH' : 'PENDING'}</td>
-                    </tr>
-                `).join('');
-        };
-
-        // ==========================================
-        // GENERATOR ID CARD B2 (85mm x 124mm)
+        // GENERATOR ID CARD B2 (72mm x 110mm)
         // ==========================================
         function buildIdCardHtml(person, type, team) {
             const isPlayer = type === 'PEMAIN';
             const badgeBg = isPlayer ? 'background:#059669;' : 'background:#d97706;';
             const roleLabel = isPlayer ? `PEMAIN • ${person.position || '-'}` : (person.role || 'OFFICIAL');
-            const subInfo = isPlayer ? `No. Punggung: #${person.number || '-'} | Lahir: ${person.dob || '-'}` : `Lisensi/ID: ${person.license || '-'}`;
+            const subInfo = isPlayer ? `No. Pgg: #${person.number || '-'} | Lahir: ${person.dob || '-'}` : `Lisensi/ID: ${person.license || '-'}`;
             const photoUrl = person.photo || (isPlayer ? 'https://placehold.co/180x220/e2e8f0/334155?text=PEMAIN' : 'https://placehold.co/180x220/fef3c7/92400e?text=OFFICIAL');
+            const compLogo = getCompetitionLogoForTeam(team);
 
             return `
-                <div style="width:85mm;height:124mm;background:linear-gradient(160deg,#0f172a 0%,#1e293b 55%,#064e3b 100%);border:2px solid #f59e0b;border-radius:12px;overflow:hidden;color:#ffffff;display:flex;flex-direction:column;justify-content:space-between;position:relative;box-shadow:0 8px 20px rgba(0,0,0,0.18);">
-                    <div style="padding:10px 12px;background:rgba(9,9,11,0.85);border-bottom:1.5px solid #f59e0b;display:flex;align-items:center;justify-content:space-between;">
-                        <div style="display:flex;align-items:center;gap:6px;">
-                            <img src="${BRAND_LOGO_URL}" style="width:26px;height:26px;border-radius:999px;object-fit:contain;background:#09090b;">
-                            <div>
-                                <div style="font-size:10px;font-weight:800;letter-spacing:0.06em;color:#fbbf24;">FANTASISTA EVENT</div>
-                                <div style="font-size:8px;color:#cbd5e1;">ID CARD PESERTA RESMI</div>
+                <div style="width:72mm;height:110mm;background:linear-gradient(160deg,#0f172a 0%,#1e293b 55%,#064e3b 100%);border:2px solid #f59e0b;border-radius:10px;overflow:hidden;color:#ffffff;display:flex;flex-direction:column;justify-content:space-between;position:relative;box-shadow:0 8px 20px rgba(0,0,0,0.18);box-sizing:border-box;">
+                    <div style="padding:7px 9px;background:rgba(9,9,11,0.88);border-bottom:1.5px solid #f59e0b;display:flex;align-items:center;justify-content:space-between;gap:4px;">
+                        <div style="display:flex;align-items:center;gap:5px;overflow:hidden;">
+                            <img src="${compLogo}" style="width:22px;height:22px;border-radius:999px;object-fit:contain;background:#09090b;shrink:0;">
+                            <div style="overflow:hidden;">
+                                <div style="font-size:8.5px;font-weight:800;letter-spacing:0.04em;color:#fbbf24;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">FANTASISTA EVENT</div>
+                                <div style="font-size:7px;color:#cbd5e1;">ID CARD PESERTA B2</div>
                             </div>
                         </div>
-                        <span style="padding:2px 7px;border-radius:999px;font-size:8px;font-weight:800;background:#f59e0b;color:#09090b;">${escapeHtml(team?.category || 'UMUM')}</span>
+                        <span style="padding:2px 6px;border-radius:999px;font-size:7.5px;font-weight:800;background:#f59e0b;color:#09090b;shrink:0;max-width:24mm;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(team?.category || 'UMUM')}</span>
                     </div>
 
-                    <div style="padding:10px 12px;text-align:center;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-                        <div style="width:28mm;height:34mm;border-radius:10px;border:2px solid #fbbf24;overflow:hidden;background:#1e293b;margin-bottom:8px;">
+                    <div style="padding:7px 9px;text-align:center;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                        <div style="width:24mm;height:30mm;border-radius:8px;border:2px solid #fbbf24;overflow:hidden;background:#1e293b;margin-bottom:6px;">
                             <img src="${photoUrl}" style="width:100%;height:100%;object-fit:cover;object-position:top;">
                         </div>
-                        <div style="${badgeBg}padding:2px 10px;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:5px;">
+                        <div style="${badgeBg}padding:2px 8px;border-radius:999px;font-size:8px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:4px;">
                             ${escapeHtml(roleLabel)}
                         </div>
-                        <div style="font-size:13px;font-weight:800;text-transform:uppercase;line-height:1.2;margin-bottom:3px;max-width:76mm;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                        <div style="font-size:11.5px;font-weight:800;text-transform:uppercase;line-height:1.2;margin-bottom:2px;max-width:64mm;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
                             ${escapeHtml(person.name)}
                         </div>
-                        <div style="font-size:9.5px;color:#fde68a;font-weight:600;margin-bottom:6px;">
+                        <div style="font-size:8.5px;color:#fde68a;font-weight:600;margin-bottom:5px;">
                             ${escapeHtml(subInfo)}
                         </div>
-                        <div style="width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);border-radius:8px;padding:6px 8px;display:flex;align-items:center;gap:8px;text-align:left;">
-                            <img src="${team?.logo || BRAND_LOGO_URL}" style="width:26px;height:26px;border-radius:6px;object-fit:contain;background:#09090b;padding:2px;shrink:0;">
+                        <div style="width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);border-radius:7px;padding:5px 6px;display:flex;align-items:center;gap:6px;text-align:left;box-sizing:border-box;">
+                            <img src="${team?.logo || BRAND_LOGO_URL}" style="width:22px;height:22px;border-radius:5px;object-fit:contain;background:#09090b;padding:1px;shrink:0;">
                             <div style="overflow:hidden;">
-                                <div style="font-size:10px;font-weight:800;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(team?.name || 'NAMA TIM')}</div>
-                                <div style="font-size:8px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(team?.city || '-')}</div>
+                                <div style="font-size:9px;font-weight:800;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(team?.name || 'NAMA TIM')}</div>
+                                <div style="font-size:7.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(team?.city || '-')}</div>
                             </div>
                         </div>
                     </div>
 
-                    <div style="padding:6px 12px;background:#09090b;border-top:1px solid rgba(245,158,11,0.4);display:flex;align-items:center;justify-content:space-between;font-size:8px;color:#94a3b8;">
+                    <div style="padding:5px 9px;background:#09090b;border-top:1px solid rgba(245,158,11,0.4);display:flex;align-items:center;justify-content:space-between;font-size:7.5px;color:#94a3b8;">
                         <span>STATUS: <strong style="color:${person.verified ? '#34d399' : '#fbbf24'};">${person.verified ? 'TERVERIFIKASI' : 'MENUNGGU'}</strong></span>
-                        <span>VALID 2026</span>
+                        <span>72×110mm</span>
                     </div>
                 </div>
             `;
@@ -3056,68 +2522,7 @@
         };
 
         // ==========================================
-        // LEMBAR PENGESAHAN TIM
-        // ==========================================
-        window.updateTournamentTitle = function() {
-            const sel = document.getElementById('tournament-name-select').value;
-            const inp = document.getElementById('tournament-name-input').value.trim();
-            const title = inp || sel || 'FORMULIR PENDAFTARAN & PENGESAHAN TIM';
-            document.getElementById('doc-tournament-title').textContent = title;
-        };
-
-        window.renderPengesahan = function() {
-            const teamId = document.getElementById('pengesahan-team-select').value;
-            const teamsSource = isVerifiedAdmin ? adminAllTeamsCache : userTeams;
-            const team = teamsSource.find(t => t.id === teamId) || teamsSource[0] || teamData;
-
-            document.getElementById('doc-team-logo').src = team?.logo || BRAND_LOGO_URL;
-            document.getElementById('doc-team-name').textContent = team?.name || 'NAMA TIM';
-            document.getElementById('doc-team-address').textContent = team?.address || team?.city || 'Alamat Sekretariat / Kota Asal';
-            document.getElementById('doc-team-category').textContent = team?.category || 'UMUM';
-            document.getElementById('doc-info-name').textContent = team?.name || '-';
-            document.getElementById('doc-info-city').textContent = team?.city || '-';
-            document.getElementById('doc-info-manager').textContent = team?.manager || '-';
-            document.getElementById('doc-info-category').textContent = team?.category || '-';
-            document.getElementById('doc-sign-manager').textContent = team?.manager ? `( ${team.manager} )` : '( ........................... )';
-
-            const today = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-            document.getElementById('doc-date-place').textContent = `${team?.city || 'Kota'}, ${today}`;
-
-            const filteredOfficials = officialsList.filter(o => !team?.id || !o.teamId || o.teamId === team.id);
-            const headCoach = filteredOfficials.find(o => o.role === 'Pelatih Kepala');
-            document.getElementById('doc-sign-coach').textContent = headCoach ? `( ${headCoach.name} )` : '( ........................... )';
-
-            document.getElementById('doc-table-officials').innerHTML = filteredOfficials.length === 0
-                ? '<tr><td colspan="6" class="border border-slate-400 py-2 text-center text-slate-400">Belum ada data official</td></tr>'
-                : filteredOfficials.map((o, idx) => `
-                    <tr>
-                        <td class="border border-slate-400 py-1.5 px-2 text-center">${idx + 1}</td>
-                        <td class="border border-slate-400 py-1.5 px-2 font-semibold">${escapeHtml(o.name)}</td>
-                        <td class="border border-slate-400 py-1.5 px-2">${escapeHtml(o.role)}</td>
-                        <td class="border border-slate-400 py-1.5 px-2 text-center">${escapeHtml(o.license || '-')}</td>
-                        <td class="border border-slate-400 py-1.5 px-2 text-center">${escapeHtml(o.phone || '-')}</td>
-                        <td class="border border-slate-400 py-1.5 px-2 text-center font-bold">${o.verified ? 'TERVERIFIKASI' : 'MENUNGGU'}</td>
-                    </tr>
-                `).join('');
-
-            const filteredPlayers = playersList.filter(p => !team?.id || p.teamId === team.id);
-            document.getElementById('doc-table-players').innerHTML = filteredPlayers.length === 0
-                ? '<tr><td colspan="7" class="border border-slate-400 py-2 text-center text-slate-400">Belum ada data pemain terdaftar</td></tr>'
-                : filteredPlayers.map((p, idx) => `
-                    <tr>
-                        <td class="border border-slate-400 py-1.5 px-2 text-center">${idx + 1}</td>
-                        <td class="border border-slate-400 py-1.5 px-2 text-center font-bold">${escapeHtml(p.number || '-')}</td>
-                        <td class="border border-slate-400 py-1.5 px-2 font-semibold uppercase">${escapeHtml(p.name)}</td>
-                        <td class="border border-slate-400 py-1.5 px-2 text-center">${escapeHtml(p.position)}</td>
-                        <td class="border border-slate-400 py-1.5 px-2 text-center">${escapeHtml(p.dob || '-')}</td>
-                        <td class="border border-slate-400 py-1.5 px-2 text-center">${escapeHtml(p.nik || '-')}</td>
-                        <td class="border border-slate-400 py-1.5 px-2 text-center font-bold">${p.verified ? 'TERVERIFIKASI' : 'MENUNGGU'}</td>
-                    </tr>
-                `).join('');
-        };
-
-        // ==========================================
-        // PRINT & SAVE COLORED PDF
+        // PRINT & SAVE COLORED PDF (FIXED)
         // ==========================================
         window.printSection = function(elementId) {
             const source = document.getElementById(elementId);
@@ -3140,35 +2545,13 @@
                 showToast('Elemen dokumen tidak ditemukan.', 'error');
                 return;
             }
-            const html2canvasFn = window.html2canvas;
-            const JsPdfClass = (window.jspdf && window.jspdf.jsPDF) ? window.jspdf.jsPDF : window.jsPDF;
-            if (!html2canvasFn || !JsPdfClass) {
+            if (typeof window.html2pdf === 'undefined') {
                 showToast('Library PDF belum siap. Muat ulang halaman.', 'error');
                 return;
             }
 
             await brandLogoReadyPromise;
-
-            // Tampilkan overlay proses sekaligus wadah render yang aktif di viewport
-            const overlay = document.createElement('div');
-            overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.88);overflow:auto;display:flex;flex-direction:column;align-items:center;padding:24px;';
-
-            const statusBanner = document.createElement('div');
-            statusBanner.style.cssText = 'position:sticky;top:0;z-index:10;background:#059669;color:#ffffff;padding:10px 20px;border-radius:999px;font-size:13px;font-weight:700;margin-bottom:16px;box-shadow:0 10px 25px rgba(0,0,0,0.3);';
-            statusBanner.textContent = 'Sedang memproses & merender gambar PDF berwarna...';
-            overlay.appendChild(statusBanner);
-
-            const stage = document.createElement('div');
-            stage.style.cssText = 'width:794px;min-width:794px;max-width:794px;background:#ffffff;color:#0f172a;padding:20px;box-sizing:border-box;border-radius:8px;';
-
-            const clone = source.cloneNode(true);
-            clone.style.maxWidth = '100%';
-            clone.style.width = '100%';
-            clone.style.margin = '0';
-            clone.style.boxShadow = 'none';
-            stage.appendChild(clone);
-            overlay.appendChild(stage);
-            document.body.appendChild(overlay);
+            showToast('Menyiapkan dokumen PDF berwarna...', 'info');
 
             const makePlaceholderDataUri = (label) => {
                 const c = document.createElement('canvas');
@@ -3210,8 +2593,18 @@
                 img.src = rawSrc;
             });
 
+            const wrapper = document.createElement('div');
+            wrapper.style.cssText = 'position:fixed;left:0;top:0;width:794px;background:#ffffff;color:#0f172a;padding:12px;z-index:-9999;opacity:0.01;pointer-events:none;box-sizing:border-box;';
+
+            const clone = source.cloneNode(true);
+            clone.style.maxWidth = '100%';
+            clone.style.width = '100%';
+            clone.style.margin = '0';
+            clone.style.boxShadow = 'none';
+            wrapper.appendChild(clone);
+            document.body.appendChild(wrapper);
+
             try {
-                // Pastikan setiap <img> di dalam clone telah terkonversi ke data URI valid & selesai di-decode browser
                 const origImgs = Array.from(source.querySelectorAll('img'));
                 const cloneImgs = Array.from(clone.querySelectorAll('img'));
 
@@ -3223,69 +2616,36 @@
                     cImg.removeAttribute('srcset');
                     cImg.removeAttribute('loading');
                     cImg.src = safeDataUrl;
-                    if (typeof cImg.decode === 'function') {
-                        try { await cImg.decode(); } catch (e) { /* lanjut */ }
-                    }
                 }));
 
-                // Beri jeda singkat agar layout & seluruh gambar selesai digambar oleh browser
-                await new Promise(r => setTimeout(r, 300));
+                await new Promise(r => setTimeout(r, 250));
 
-                const targetHeight = Math.max(stage.scrollHeight, stage.offsetHeight, 400);
-                const canvas = await html2canvasFn(stage, {
-                    scale: 2,
-                    useCORS: true,
-                    allowTaint: false,
-                    backgroundColor: '#ffffff',
-                    logging: false,
-                    width: 794,
-                    height: targetHeight,
-                    windowWidth: 1024,
-                    windowHeight: targetHeight + 120,
-                    scrollX: 0,
-                    scrollY: 0,
-                    onclone: (clonedDoc) => {
-                        // Hapus link font eksternal pada dokumen kloning agar tidak memicu error stylesheet CORS
-                        clonedDoc.querySelectorAll('link[rel="stylesheet"]').forEach(l => l.remove());
-                    }
-                });
+                const opt = {
+                    margin: [6, 6, 6, 6],
+                    filename: `${filePrefix}_${Date.now()}.pdf`,
+                    image: { type: 'jpeg', quality: 0.96 },
+                    html2canvas: {
+                        scale: 2,
+                        useCORS: true,
+                        allowTaint: false,
+                        backgroundColor: '#ffffff',
+                        logging: false,
+                        onclone: (clonedDoc) => {
+                            clonedDoc.querySelectorAll('link[rel="stylesheet"]').forEach(l => l.remove());
+                        }
+                    },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                    pagebreak: { mode: ['css', 'legacy'] }
+                };
 
-                const imgData = canvas.toDataURL('image/jpeg', 0.96);
-                const pdf = new JsPdfClass({
-                    orientation: 'portrait',
-                    unit: 'mm',
-                    format: 'a4'
-                });
-
-                const pageWidth = pdf.internal.pageSize.getWidth();
-                const pageHeight = pdf.internal.pageSize.getHeight();
-                const margin = 6;
-                const usableWidth = pageWidth - margin * 2;
-                const usableHeight = pageHeight - margin * 2;
-
-                const imgWidth = usableWidth;
-                const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-                let heightLeft = imgHeight;
-                let position = margin;
-
-                pdf.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
-                heightLeft -= usableHeight;
-
-                while (heightLeft > 0) {
-                    position = heightLeft - imgHeight + margin;
-                    pdf.addPage();
-                    pdf.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
-                    heightLeft -= usableHeight;
-                }
-
-                pdf.save(`${filePrefix}_${Date.now()}.pdf`);
-                showToast('PDF berwarna beserta gambar berhasil diunduh!', 'success');
+                await window.html2pdf().set(opt).from(clone).save();
+                showToast('PDF berwarna berhasil diunduh!', 'success');
             } catch (err) {
                 console.error('PDF generation error:', err);
-                showToast('Gagal menyimpan PDF. Gunakan tombol Cetak (A4) -> Save as PDF.', 'error');
+                showToast('Gagal mengunduh PDF langsung. Membuka dialog Cetak (Save as PDF)...', 'warning');
+                printSection(elementId);
             } finally {
-                overlay.remove();
+                wrapper.remove();
             }
         };
 
@@ -3527,6 +2887,8 @@
         window.openAddCompetitionModal = function() {
             if (!requireAdminGuard()) return;
             document.getElementById('form-admin-add-comp').reset();
+            document.getElementById('comp-logo').value = '';
+            document.getElementById('comp-logo-preview').src = BRAND_LOGO_URL;
             document.getElementById('admin-add-comp-modal').classList.remove('hidden');
         };
 
@@ -3542,9 +2904,10 @@
                     name: document.getElementById('comp-name').value.trim(),
                     ageGroup: document.getElementById('comp-age-group').value.trim(),
                     notes: document.getElementById('comp-notes').value.trim(),
+                    logo: document.getElementById('comp-logo').value || BRAND_LOGO_URL,
                     createdAt: new Date().toISOString()
                 });
-                showToast('Kompetisi & kategori usia ditambahkan!', 'success');
+                showToast('Kompetisi, logo & kategori usia ditambahkan!', 'success');
                 closeAddCompetitionModal();
             } catch (err) {
                 showToast('Gagal menyimpan kompetisi.', 'error');
@@ -3560,7 +2923,12 @@
             }
             tbody.innerHTML = competitionsList.map(c => `
                 <tr class="hover:bg-slate-50/70">
-                    <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(c.name)}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800">
+                        <div class="flex items-center gap-3">
+                            <img src="${c.logo || BRAND_LOGO_URL}" class="w-10 h-10 rounded-xl object-contain bg-slate-950 p-0.5 border border-slate-200 shrink-0">
+                            <span>${escapeHtml(c.name)}</span>
+                        </div>
+                    </td>
                     <td class="py-3 px-4"><span class="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 font-bold rounded-full text-xs">${escapeHtml(c.ageGroup)}</span></td>
                     <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(c.notes || '-')}</td>
                     <td class="py-3 px-4 text-right">
@@ -3581,83 +2949,108 @@
             }
         };
 
-        // Admin Overview & Verification of All Teams
-        window.refreshAdminTeamsOverview = async function() {
+        // Admin Overview & Fast Parallel Synchronization Grouped by Competition
+        window.refreshAdminTeamsOverview = async function(manualNotify = false) {
             if (!isVerifiedAdmin) return;
-            const tbody = document.getElementById('table-admin-teams');
+            const container = document.getElementById('admin-teams-grouped-container');
             const compiled = [];
             const seenTeamKeys = new Set();
 
             try {
-                // Kumpulkan seluruh kemungkinan kunci folder user (id dokumen, email key, dan uid)
-                const candidateAccounts = [];
-                const seenKeys = new Set();
-                for (const acc of registeredAccounts) {
-                    const keys = [acc.id, generateAccountKey(acc.email), acc.uid].filter(Boolean);
-                    for (const k of keys) {
-                        if (!seenKeys.has(k)) {
-                            seenKeys.add(k);
-                            candidateAccounts.push({ key: k, email: acc.email || k });
-                        }
-                    }
-                }
+                // Gunakan collectionGroup paralel untuk transfer data super cepat dari Firestore
+                const [allTeamsSnap, allPlayersSnap, allOfficialsSnap, allLegacyProfileSnap] = await Promise.all([
+                    getDocs(collectionGroup(db, 'teams')).catch(() => ({ docs: [] })),
+                    getDocs(collectionGroup(db, 'players')).catch(() => ({ docs: [] })),
+                    getDocs(collectionGroup(db, 'officials')).catch(() => ({ docs: [] })),
+                    getDocs(collectionGroup(db, 'profile')).catch(() => ({ docs: [] }))
+                ]);
 
-                for (const item of candidateAccounts) {
-                    const accKey = item.key;
-                    const [tSnap, pSnap, oSnap, legacySnap] = await Promise.all([
-                        getDocs(collection(db, 'artifacts', appId, 'users', accKey, 'teams')),
-                        getDocs(collection(db, 'artifacts', appId, 'users', accKey, 'players')),
-                        getDocs(collection(db, 'artifacts', appId, 'users', accKey, 'officials')),
-                        getDoc(doc(db, 'artifacts', appId, 'users', accKey, 'profile', 'main'))
-                    ]);
+                const extractAccKeyFromPath = (path) => {
+                    const prefix = `artifacts/${appId}/users/`;
+                    if (!path || !path.startsWith(prefix)) return null;
+                    const rest = path.slice(prefix.length);
+                    return rest.split('/')[0] || null;
+                };
 
-                    const accPlayers = pSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                    const accOfficials = oSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                const playersByAcc = new Map();
+                allPlayersSnap.docs.forEach(d => {
+                    const accKey = extractAccKeyFromPath(d.ref.path);
+                    if (!accKey) return;
+                    if (!playersByAcc.has(accKey)) playersByAcc.set(accKey, []);
+                    playersByAcc.get(accKey).push({ id: d.id, ...d.data() });
+                });
 
-                    tSnap.docs.forEach(td => {
-                        const uniqueKey = `${accKey}__${td.id}`;
-                        if (seenTeamKeys.has(uniqueKey)) return;
-                        seenTeamKeys.add(uniqueKey);
+                const officialsByAcc = new Map();
+                allOfficialsSnap.docs.forEach(d => {
+                    const accKey = extractAccKeyFromPath(d.ref.path);
+                    if (!accKey) return;
+                    if (!officialsByAcc.has(accKey)) officialsByAcc.set(accKey, []);
+                    officialsByAcc.get(accKey).push({ id: d.id, ...d.data() });
+                });
 
-                        const data = td.data();
-                        const teamPlayers = accPlayers.filter(p => !p.teamId || p.teamId === td.id);
-                        const teamOfficials = accOfficials.filter(o => !o.teamId || o.teamId === td.id);
-                        compiled.push({
-                            id: td.id,
-                            ...data,
-                            isLegacy: false,
-                            ownerAccountKey: accKey,
-                            ownerEmail: data.ownerEmail || item.email,
-                            players: teamPlayers,
-                            officials: teamOfficials
-                        });
+                const emailByAccKey = new Map();
+                registeredAccounts.forEach(acc => {
+                    if (acc.id) emailByAccKey.set(acc.id, acc.email);
+                    if (acc.email) emailByAccKey.set(generateAccountKey(acc.email), acc.email);
+                    if (acc.uid) emailByAccKey.set(acc.uid, acc.email);
+                });
+
+                allTeamsSnap.docs.forEach(td => {
+                    const accKey = extractAccKeyFromPath(td.ref.path);
+                    if (!accKey) return;
+                    const uniqueKey = `${accKey}__${td.id}`;
+                    if (seenTeamKeys.has(uniqueKey)) return;
+                    seenTeamKeys.add(uniqueKey);
+
+                    const data = td.data();
+                    const accPlayers = playersByAcc.get(accKey) || [];
+                    const accOfficials = officialsByAcc.get(accKey) || [];
+
+                    compiled.push({
+                        id: td.id,
+                        ...data,
+                        isLegacy: false,
+                        ownerAccountKey: accKey,
+                        ownerEmail: data.ownerEmail || emailByAccKey.get(accKey) || accKey,
+                        players: accPlayers.filter(p => !p.teamId || p.teamId === td.id),
+                        officials: accOfficials.filter(o => !o.teamId || o.teamId === td.id)
                     });
+                });
 
-                    // Dukung data lama yang tersimpan pada dokumen profile/main atau akun yang punya pemain tanpa dokumen teams
-                    if (tSnap.empty && (legacySnap.exists() || accPlayers.length > 0 || accOfficials.length > 0)) {
-                        const legacyData = legacySnap.exists() ? legacySnap.data() : {};
-                        const uniqueKey = `${accKey}__legacy_main`;
-                        if (!seenTeamKeys.has(uniqueKey) && (legacyData.name || accPlayers.length > 0 || accOfficials.length > 0)) {
-                            seenTeamKeys.add(uniqueKey);
-                            compiled.push({
-                                id: 'legacy_main',
-                                name: legacyData.name || `Tim (${item.email})`,
-                                alias: legacyData.alias || '',
-                                city: legacyData.city || '-',
-                                category: legacyData.category || 'Umum',
-                                manager: legacyData.manager || '-',
-                                logo: legacyData.logo || '',
-                                address: legacyData.address || '-',
-                                status: legacyData.status || 'pending',
-                                isLegacy: true,
-                                ownerAccountKey: accKey,
-                                ownerEmail: legacyData.ownerEmail || item.email,
-                                players: accPlayers,
-                                officials: accOfficials
-                            });
-                        }
-                    }
-                }
+                // Dukung profil lama (profile/main) jika belum bermigrasi ke subkoleksi teams
+                allLegacyProfileSnap.docs.forEach(ld => {
+                    if (ld.id !== 'main') return;
+                    const accKey = extractAccKeyFromPath(ld.ref.path);
+                    if (!accKey) return;
+                    const hasNewTeam = compiled.some(t => t.ownerAccountKey === accKey && !t.isLegacy);
+                    if (hasNewTeam) return;
+
+                    const uniqueKey = `${accKey}__legacy_main`;
+                    if (seenTeamKeys.has(uniqueKey)) return;
+                    seenTeamKeys.add(uniqueKey);
+
+                    const legacyData = ld.data() || {};
+                    const accPlayers = playersByAcc.get(accKey) || [];
+                    const accOfficials = officialsByAcc.get(accKey) || [];
+                    if (!legacyData.name && accPlayers.length === 0 && accOfficials.length === 0) return;
+
+                    compiled.push({
+                        id: 'legacy_main',
+                        name: legacyData.name || `Tim (${emailByAccKey.get(accKey) || accKey})`,
+                        alias: legacyData.alias || '',
+                        city: legacyData.city || '-',
+                        category: legacyData.category || 'Umum',
+                        manager: legacyData.manager || '-',
+                        logo: legacyData.logo || '',
+                        address: legacyData.address || '-',
+                        status: legacyData.status || 'pending',
+                        isLegacy: true,
+                        ownerAccountKey: accKey,
+                        ownerEmail: legacyData.ownerEmail || emailByAccKey.get(accKey) || accKey,
+                        players: accPlayers,
+                        officials: accOfficials
+                    });
+                });
 
                 adminAllTeamsCache = compiled;
                 playersList = compiled.flatMap(t => t.players);
@@ -3665,381 +3058,133 @@
                 populateTeamDropdowns();
                 renderUserTeamsGrid();
 
-                if (compiled.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">Belum ada tim terdaftar dari manajer.</td></tr>';
-                    return;
+                // Update dropdown filter kompetisi pada panel admin
+                const filterCompSel = document.getElementById('admin-filter-team-comp');
+                if (filterCompSel) {
+                    const prevVal = filterCompSel.value;
+                    const uniqueCats = Array.from(new Set(compiled.map(t => (t.category || 'Umum').trim())));
+                    filterCompSel.innerHTML = '<option value="ALL">Semua Kompetisi (' + compiled.length + ' Tim)</option>' +
+                        uniqueCats.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
+                    if (prevVal && (prevVal === 'ALL' || uniqueCats.includes(prevVal))) {
+                        filterCompSel.value = prevVal;
+                    }
                 }
 
-                tbody.innerHTML = compiled.map(t => `
-                    <tr class="hover:bg-slate-50/70">
-                        <td class="py-3.5 px-4">
+                renderAdminTeamsGrouped();
+                if (manualNotify) showToast('Daftar tim berhasil disinkronkan!', 'success');
+            } catch (err) {
+                console.error('Fast admin sync error:', err);
+                if (container) {
+                    container.innerHTML = '<p class="py-8 text-center text-red-500 text-sm">Gagal memuat daftar tim. Periksa aturan indeks/Firestore.</p>';
+                }
+            }
+        };
+
+        window.renderAdminTeamsGrouped = function() {
+            const container = document.getElementById('admin-teams-grouped-container');
+            if (!container) return;
+
+            const selectedComp = document.getElementById('admin-filter-team-comp')?.value || 'ALL';
+            const filteredTeams = selectedComp === 'ALL'
+                ? adminAllTeamsCache
+                : adminAllTeamsCache.filter(t => (t.category || 'Umum').trim() === selectedComp);
+
+            if (filteredTeams.length === 0) {
+                container.innerHTML = '<p class="py-8 text-center text-slate-400 text-sm">Belum ada tim terdaftar pada kategori kompetisi ini.</p>';
+                return;
+            }
+
+            // Kelompokkan tim berdasarkan kompetisi / kategori usia
+            const groups = new Map();
+            filteredTeams.forEach(t => {
+                const groupKey = (t.category || 'Umum').trim();
+                if (!groups.has(groupKey)) groups.set(groupKey, []);
+                groups.get(groupKey).push(t);
+            });
+
+            let html = '';
+            groups.forEach((teamsInGroup, groupTitle) => {
+                const sampleTeam = teamsInGroup[0];
+                const compLogo = getCompetitionLogoForTeam(sampleTeam);
+                const verifiedCount = teamsInGroup.filter(t => t.status === 'verified').length;
+
+                html += `
+                    <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+                        <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                             <div class="flex items-center gap-3">
-                                <img src="${t.logo || BRAND_LOGO_URL}" class="w-10 h-10 rounded-xl object-contain bg-slate-950 p-0.5 border border-slate-200">
+                                <img src="${compLogo}" class="w-9 h-9 rounded-xl object-contain bg-slate-950 p-0.5 border border-amber-400/60 shrink-0">
                                 <div>
-                                    <p class="font-bold text-slate-900">${escapeHtml(t.name)}</p>
-                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${t.status === 'verified' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
-                                        ${t.status === 'verified' ? 'Terverifikasi' : 'Menunggu Verifikasi'}
-                                    </span>
+                                    <h3 class="font-extrabold text-sm text-amber-400 tracking-wide">${escapeHtml(groupTitle)}</h3>
+                                    <p class="text-[11px] text-slate-300">${teamsInGroup.length} Tim Terdaftar • ${verifiedCount} Tim Terverifikasi</p>
                                 </div>
                             </div>
-                        </td>
-                        <td class="py-3.5 px-4 font-semibold text-slate-800">${escapeHtml(t.manager || '-')}</td>
-                        <td class="py-3.5 px-4 text-xs text-blue-700">${escapeHtml(t.ownerEmail || '-')}</td>
-                        <td class="py-3.5 px-4 text-xs text-slate-600">${escapeHtml(t.category || 'Umum')} • ${escapeHtml(t.city || '-')}</td>
-                        <td class="py-3.5 px-4 text-center text-xs font-bold text-slate-700">${t.players.length} Pemain • ${t.officials.length} Official</td>
-                        <td class="py-3.5 px-4 text-right">
-                            <div class="inline-flex flex-wrap items-center justify-end gap-1">
-                                <button type="button" onclick="openAdminTeamPdfPreview('${escapeHtml(t.ownerAccountKey)}', '${escapeHtml(t.id)}', 'IDCARD')" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold rounded-lg transition" title="Download ID Card Tim">ID Card</button>
-                                <button type="button" onclick="openAdminTeamPdfPreview('${escapeHtml(t.ownerAccountKey)}', '${escapeHtml(t.id)}', 'DSP')" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-bold rounded-lg transition" title="Download DSP Tim">DSP</button>
-                                <button type="button" onclick="openAdminTeamPdfPreview('${escapeHtml(t.ownerAccountKey)}', '${escapeHtml(t.id)}', 'PENGESAHAN')" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[11px] font-bold rounded-lg transition" title="Download Lembar Pengesahan">Pengesahan</button>
-                                <button type="button" onclick="openAdminTeamDetailModal('${escapeHtml(t.ownerAccountKey)}', '${escapeHtml(t.id)}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg transition">Verifikasi & Detail</button>
-                                <button type="button" onclick="openAdminEditTeamModal('${escapeHtml(t.ownerAccountKey)}', '${escapeHtml(t.id)}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit Tim"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
-                            </div>
-                        </td>
-                    </tr>
-                `).join('');
-                if (window.lucide) lucide.createIcons();
-            } catch (err) {
-                console.error(err);
-            }
+                            <span class="px-2.5 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-lg text-[11px] font-bold">
+                                Total Pemain: ${teamsInGroup.reduce((acc, item) => acc + item.players.length, 0)}
+                            </span>
+                        </div>
+                        <div class="overflow-x-auto bg-white">
+                            <table class="w-full text-left border-collapse">
+                                <thead class="bg-slate-50">
+                                    <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                                        <th class="py-3 px-4">Nama Tim / Klub</th>
+                                        <th class="py-3 px-4">Data Manajer Tim</th>
+                                        <th class="py-3 px-4">Akun Pengelola</th>
+                                        <th class="py-3 px-4">Kota Asal</th>
+                                        <th class="py-3 px-4 text-center">Skuad & Official</th>
+                                        <th class="py-3 px-4 text-right">Aksi & Persetujuan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-sm">
+                                    ${teamsInGroup.map(t => `
+                                        <tr class="hover:bg-slate-50/70">
+                                            <td class="py-3 px-4">
+                                                <div class="flex items-center gap-3">
+                                                    <img src="${t.logo || BRAND_LOGO_URL}" class="w-10 h-10 rounded-xl object-contain bg-slate-950 p-0.5 border border-slate-200 shrink-0">
+                                                    <div>
+                                                        <p class="font-bold text-slate-900">${escapeHtml(t.name)}</p>
+                                                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${t.status === 'verified' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                                                            ${t.status === 'verified' ? '✓ Disetujui / Sah' : 'Menunggu Persetujuan'}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(t.manager || '-')}</td>
+                                            <td class="py-3 px-4 text-xs text-blue-700">${escapeHtml(t.ownerEmail || '-')}</td>
+                                            <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(t.city || '-')}</td>
+                                            <td class="py-3 px-4 text-center text-xs font-bold text-slate-700">${t.players.length} Pemain • ${t.officials.length} Official</td>
+                                            <td class="py-3 px-4 text-right">
+                                                <div class="inline-flex flex-wrap items-center justify-end gap-1">
+                                                    ${t.status !== 'verified' ? `
+                                                        <button type="button" onclick="setTeamVerificationStatus('${escapeHtml(t.ownerAccountKey)}', '${escapeHtml(t.id)}', 'verified')" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg transition" title="Setujui Tim Langsung">✓ Setujui</button>
+                                                    ` : ''}
+                                                    <button type="button" onclick="openAdminTeamPdfPreview('${escapeHtml(t.ownerAccountKey)}', '${escapeHtml(t.id)}', 'IDCARD')" class="px-2 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold rounded-lg transition">ID Card</button>
+                                                    <button type="button" onclick="openAdminTeamPdfPreview('${escapeHtml(t.ownerAccountKey)}', '${escapeHtml(t.id)}', 'DSP')" class="px-2 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-bold rounded-lg transition">DSP</button>
+                                                    <button type="button" onclick="openAdminTeamPdfPreview('${escapeHtml(t.ownerAccountKey)}', '${escapeHtml(t.id)}', 'PENGESAHAN')" class="px-2 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[11px] font-bold rounded-lg transition">Pengesahan</button>
+                                                    <button type="button" onclick="openAdminTeamDetailModal('${escapeHtml(t.ownerAccountKey)}', '${escapeHtml(t.id)}')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold rounded-lg transition">Detail</button>
+                                                    <button type="button" onclick="openAdminEditTeamModal('${escapeHtml(t.ownerAccountKey)}', '${escapeHtml(t.id)}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit Tim"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            if (window.lucide) lucide.createIcons();
         };
-
-        window.openAdminTeamDetailModal = function(accKey, teamId) {
-            if (!requireAdminGuard()) return;
-            const team = adminAllTeamsCache.find(t => t.ownerAccountKey === accKey && t.id === teamId);
-            if (!team) return;
-            activeAdminInspectTeam = team;
-
-            document.getElementById('modal-team-logo').src = team.logo || BRAND_LOGO_URL;
-            document.getElementById('modal-team-name').textContent = team.name;
-            document.getElementById('modal-team-subtitle').textContent = `${team.category || 'Umum'} • ${team.city || '-'}`;
-            document.getElementById('modal-team-manager').textContent = team.manager || '-';
-            document.getElementById('modal-team-owner-email').textContent = team.ownerEmail || '-';
-            document.getElementById('modal-team-category').textContent = team.category || 'Umum';
-            document.getElementById('modal-team-address').textContent = team.address || '-';
-
-            const statusBadge = document.getElementById('modal-team-status-badge');
-            statusBadge.textContent = team.status === 'verified' ? 'Terverifikasi' : 'Menunggu Verifikasi';
-            statusBadge.className = team.status === 'verified'
-                ? 'px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-full font-bold'
-                : 'px-2.5 py-0.5 bg-amber-100 text-amber-800 rounded-full font-bold';
-
-            document.getElementById('modal-team-admin-controls').innerHTML = `
-                <button type="button" onclick="openAdminTeamPdfPreview('${escapeHtml(accKey)}', '${escapeHtml(teamId)}', 'IDCARD')" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-lg">Unduh ID Card</button>
-                <button type="button" onclick="openAdminTeamPdfPreview('${escapeHtml(accKey)}', '${escapeHtml(teamId)}', 'DSP')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg">Unduh DSP</button>
-                <button type="button" onclick="openAdminTeamPdfPreview('${escapeHtml(accKey)}', '${escapeHtml(teamId)}', 'PENGESAHAN')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg">Unduh Pengesahan</button>
-                <button type="button" onclick="setTeamVerificationStatus('${escapeHtml(accKey)}', '${escapeHtml(teamId)}', 'verified')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg">✓ Sahkan Tim</button>
-                <button type="button" onclick="deleteTeamByAdmin('${escapeHtml(accKey)}', '${escapeHtml(teamId)}')" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg">Hapus Tim</button>
-            `;
-
-            document.getElementById('modal-team-official-count').textContent = team.officials.length;
-            document.getElementById('modal-team-officials-body').innerHTML = team.officials.length === 0
-                ? '<tr><td colspan="5" class="py-4 text-center text-slate-400">Belum ada official</td></tr>'
-                : team.officials.map(o => `
-                    <tr>
-                        <td class="py-2 px-3">
-                            <div class="flex items-center gap-2.5">
-                                <img src="${o.photo || 'https://placehold.co/60x60/fef3c7/92400e?text=OFF'}" onclick="${o.photo ? `openDocPreviewModal('Foto Official - ${escapeHtml(o.name)}', '${o.photo}')` : ''}" class="w-9 h-9 rounded-lg object-cover object-top border border-slate-200 ${o.photo ? 'cursor-pointer hover:ring-2 hover:ring-amber-500' : ''}" title="${o.photo ? 'Klik untuk perbesar foto' : ''}">
-                                <span class="font-semibold">${escapeHtml(o.name)}</span>
-                            </div>
-                        </td>
-                        <td class="py-2 px-3">${escapeHtml(o.role)}</td>
-                        <td class="py-2 px-3">${escapeHtml(o.license || '-')}</td>
-                        <td class="py-2 px-3 font-bold ${o.verified ? 'text-emerald-700' : 'text-amber-700'}">${o.verified ? 'Terverifikasi' : 'Menunggu'}</td>
-                        <td class="py-2 px-3 text-right space-x-1">
-                            <button type="button" onclick="toggleMemberVerification('${escapeHtml(accKey)}', 'officials', '${escapeHtml(o.id)}', ${!o.verified})" class="px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 font-bold hover:bg-emerald-100">
-                                ${o.verified ? 'Batal' : 'Sah'}
-                            </button>
-                            <button type="button" onclick="openOfficialModal('${escapeHtml(o.id)}', '${escapeHtml(accKey)}', '${escapeHtml(teamId)}')" class="px-2 py-1 rounded bg-blue-50 text-blue-700 font-bold hover:bg-blue-100">Edit</button>
-                            <button type="button" onclick="deleteOfficial('${escapeHtml(o.id)}', '${escapeHtml(accKey)}')" class="px-2 py-1 rounded bg-red-50 text-red-700 font-bold hover:bg-red-100">Hapus</button>
-                        </td>
-                    </tr>
-                `).join('');
-
-            document.getElementById('modal-team-player-count').textContent = team.players.length;
-            document.getElementById('modal-team-players-body').innerHTML = team.players.length === 0
-                ? '<tr><td colspan="8" class="py-4 text-center text-slate-400">Belum ada pemain</td></tr>'
-                : team.players.map(p => `
-                    <tr>
-                        <td class="py-2 px-3 font-bold">#${escapeHtml(p.number || '-')}</td>
-                        <td class="py-2 px-3">
-                            <div class="flex items-center gap-2.5">
-                                <img src="${p.photo || 'https://placehold.co/60x60/e2e8f0/475569?text=PLY'}" onclick="${p.photo ? `openDocPreviewModal('Foto Pemain - ${escapeHtml(p.name)}', '${p.photo}')` : ''}" class="w-9 h-9 rounded-lg object-cover object-top border border-slate-200 ${p.photo ? 'cursor-pointer hover:ring-2 hover:ring-emerald-500' : ''}" title="${p.photo ? 'Klik untuk perbesar foto' : ''}">
-                                <span class="font-semibold">${escapeHtml(p.name)}</span>
-                            </div>
-                        </td>
-                        <td class="py-2 px-3">${escapeHtml(p.position)}</td>
-                        <td class="py-2 px-3">${escapeHtml(p.dob || '-')}</td>
-                        <td class="py-2 px-3">${escapeHtml(p.nik || '-')}</td>
-                        <td class="py-2 px-3">
-                            <div class="flex flex-wrap gap-1">
-                                ${p.photo ? `<button type="button" onclick="openDocPreviewModal('Foto Pemain - ${escapeHtml(p.name)}', '${p.photo}')" class="px-2 py-0.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded font-semibold">Foto</button>` : ''}
-                                ${p.doc ? `<button type="button" onclick="openDocPreviewModal('Dokumen Identitas - ${escapeHtml(p.name)}', '${p.doc}')" class="px-2 py-0.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded font-semibold">Dokumen</button>` : ''}
-                                ${(!p.photo && !p.doc) ? '<span class="text-slate-400">-</span>' : ''}
-                            </div>
-                        </td>
-                        <td class="py-2 px-3 font-bold ${p.verified ? 'text-emerald-700' : 'text-amber-700'}">${p.verified ? 'Terverifikasi' : 'Menunggu'}</td>
-                        <td class="py-2 px-3 text-right space-x-1">
-                            <button type="button" onclick="toggleMemberVerification('${escapeHtml(accKey)}', 'players', '${escapeHtml(p.id)}', ${!p.verified})" class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-bold hover:bg-emerald-100">${p.verified ? 'Batal' : 'Sah'}</button>
-                            <button type="button" onclick="openPlayerModal('${escapeHtml(p.id)}', '${escapeHtml(accKey)}')" class="px-2 py-1 rounded bg-blue-50 text-blue-700 font-bold hover:bg-blue-100">Edit</button>
-                            <button type="button" onclick="deletePlayer('${escapeHtml(p.id)}', '${escapeHtml(accKey)}')" class="px-2 py-1 rounded bg-red-50 text-red-700 font-bold hover:bg-red-100">Hapus</button>
-                        </td>
-                    </tr>
-                `).join('');
-
-            document.getElementById('admin-team-detail-modal').classList.remove('hidden');
-        };
-
-        window.closeAdminTeamDetailModal = function() {
-            document.getElementById('admin-team-detail-modal').classList.add('hidden');
-        };
-
-        window.setTeamVerificationStatus = async function(accKey, teamId, status) {
-            if (!requireAdminGuard()) return;
-            try {
-                const targetRef = teamId === 'legacy_main'
-                    ? doc(db, 'artifacts', appId, 'users', accKey, 'profile', 'main')
-                    : doc(db, 'artifacts', appId, 'users', accKey, 'teams', teamId);
-                await setDoc(targetRef, { status }, { merge: true });
-                showToast('Status verifikasi tim diperbarui!', 'success');
-                await refreshAdminTeamsOverview();
-                openAdminTeamDetailModal(accKey, teamId);
-            } catch (e) {
-                showToast('Gagal memperbarui status tim.', 'error');
-            }
-        };
-
-        window.deleteTeamByAdmin = async function(accKey, teamId) {
-            if (!requireAdminGuard()) return;
-            const ok = await showConfirm('Hapus Tim Peserta', 'Yakin ingin menghapus tim ini secara permanen?');
-            if (!ok) return;
-            try {
-                const targetRef = teamId === 'legacy_main'
-                    ? doc(db, 'artifacts', appId, 'users', accKey, 'profile', 'main')
-                    : doc(db, 'artifacts', appId, 'users', accKey, 'teams', teamId);
-                await deleteDoc(targetRef);
-                showToast('Tim berhasil dihapus oleh Admin.', 'success');
-                closeAdminTeamDetailModal();
-                refreshAdminTeamsOverview();
-            } catch (e) {
-                showToast('Gagal menghapus tim.', 'error');
-            }
-        };
-
-        window.toggleMemberVerification = async function(accKey, subCol, docId, verified) {
-            if (!requireAdminGuard()) return;
-            try {
-                await updateDoc(doc(db, 'artifacts', appId, 'users', accKey, subCol, docId), { verified });
-                showToast(verified ? 'Berhasil diverifikasi!' : 'Verifikasi dibatalkan.', 'success');
-                await refreshAdminTeamsOverview();
-                if (activeAdminInspectTeam) {
-                    openAdminTeamDetailModal(activeAdminInspectTeam.ownerAccountKey, activeAdminInspectTeam.id);
-                }
-            } catch (e) {
-                showToast('Gagal memperbarui status verifikasi.', 'error');
-            }
-        };
-
-        window.verifyAllTeamMembers = async function(subCol) {
-            if (!requireAdminGuard() || !activeAdminInspectTeam) return;
-            const list = subCol === 'players' ? activeAdminInspectTeam.players : activeAdminInspectTeam.officials;
-            try {
-                await Promise.all(list.map(item =>
-                    updateDoc(doc(db, 'artifacts', appId, 'users', activeAdminInspectTeam.ownerAccountKey, subCol, item.id), { verified: true })
-                ));
-                showToast('Seluruh anggota berhasil diverifikasi!', 'success');
-                await refreshAdminTeamsOverview();
-                openAdminTeamDetailModal(activeAdminInspectTeam.ownerAccountKey, activeAdminInspectTeam.id);
-            } catch (e) {
-                showToast('Gagal memverifikasi massal.', 'error');
-            }
-        };
-
-        window.openAdminEditTeamModal = function(accKey, teamId) {
-            if (!requireAdminGuard()) return;
-            const team = adminAllTeamsCache.find(t => t.ownerAccountKey === accKey && t.id === teamId);
-            if (!team) return;
-            document.getElementById('admin-edit-team-acc-key').value = accKey;
-            document.getElementById('admin-edit-team-id').value = teamId;
-            document.getElementById('admin-edit-team-name').value = team.name || '';
-            document.getElementById('admin-edit-team-alias').value = team.alias || '';
-            document.getElementById('admin-edit-team-category').value = team.category || '';
-            document.getElementById('admin-edit-team-city').value = team.city || '';
-            document.getElementById('admin-edit-team-manager').value = team.manager || '';
-            document.getElementById('admin-edit-team-address').value = team.address || '';
-            document.getElementById('admin-edit-team-modal').classList.remove('hidden');
-        };
-
-        window.closeAdminEditTeamModal = function() {
-            document.getElementById('admin-edit-team-modal').classList.add('hidden');
-        };
-
-        document.getElementById('form-admin-edit-team').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (!requireAdminGuard()) return;
-            const accKey = document.getElementById('admin-edit-team-acc-key').value;
-            const teamId = document.getElementById('admin-edit-team-id').value;
-            try {
-                const targetRef = teamId === 'legacy_main'
-                    ? doc(db, 'artifacts', appId, 'users', accKey, 'profile', 'main')
-                    : doc(db, 'artifacts', appId, 'users', accKey, 'teams', teamId);
-                await setDoc(targetRef, {
-                    name: document.getElementById('admin-edit-team-name').value.trim(),
-                    alias: document.getElementById('admin-edit-team-alias').value.trim(),
-                    category: document.getElementById('admin-edit-team-category').value.trim(),
-                    city: document.getElementById('admin-edit-team-city').value.trim(),
-                    manager: document.getElementById('admin-edit-team-manager').value.trim(),
-                    address: document.getElementById('admin-edit-team-address').value.trim(),
-                    updatedAt: new Date().toISOString()
-                }, { merge: true });
-                showToast('Perubahan tim disimpan!', 'success');
-                closeAdminEditTeamModal();
-                refreshAdminTeamsOverview();
-            } catch (err) {
-                showToast('Gagal menyimpan perubahan tim.', 'error');
-            }
-        });
 
         window.closeAdminPdfViewerModal = function() {
             document.getElementById('admin-pdf-viewer-modal').classList.add('hidden');
         };
 
-        window.openAdminTeamPdfPreview = function(accKey, teamId, docType) {
-            if (!requireAdminGuard()) return;
-            const team = adminAllTeamsCache.find(t => t.ownerAccountKey === accKey && t.id === teamId);
-            if (!team) return;
-
-            const target = document.getElementById('admin-pdf-render-target');
-            const titleEl = document.getElementById('admin-pdf-modal-title');
-            const subEl = document.getElementById('admin-pdf-modal-subtitle');
-            const downloadBtn = document.getElementById('btn-admin-save-pdf');
-            const safeTeamName = (team.name || 'Tim').replace(/\s+/g, '_');
-
-            if (docType === 'IDCARD') {
-                const verifiedPlayers = team.players.filter(p => p.verified === true);
-                const verifiedOfficials = team.officials.filter(o => o.verified === true);
-                titleEl.textContent = `ID Card Peserta B2 (Terverifikasi) - ${team.name}`;
-                subEl.textContent = `Terverifikasi: ${verifiedPlayers.length} Pemain & ${verifiedOfficials.length} Official`;
-                let cards = '';
-                verifiedPlayers.forEach(p => { cards += buildIdCardHtml(p, 'PEMAIN', team); });
-                verifiedOfficials.forEach(o => { cards += buildIdCardHtml(o, 'OFFICIAL', team); });
-                target.innerHTML = cards
-                    ? `<div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center;padding:12px;">${cards}</div>`
-                    : '<p class="p-8 text-center text-sm text-slate-500">Belum ada pemain atau official yang diverifikasi pada tim ini. Silakan verifikasi terlebih dahulu melalui tombol "Verifikasi & Detail".</p>';
-                downloadBtn.onclick = () => saveColoredPdf('admin-pdf-render-target', `ID_Card_${safeTeamName}`);
-            } else if (docType === 'DSP') {
-                titleEl.textContent = `Daftar Susunan Pemain (DSP) - ${team.name}`;
-                subEl.textContent = `${team.category || 'Umum'} • ${team.city || '-'}`;
-                const inti = team.players.slice(0, 11);
-                const cad = team.players.slice(11);
-                target.innerHTML = `
-                    <div class="p-8 text-slate-900 text-xs leading-relaxed" style="max-width:210mm;">
-                        <div class="flex items-center justify-between border-b-4 border-double border-slate-800 pb-3 mb-4">
-                            <div class="flex items-center gap-2.5">
-                                <img src="${BRAND_LOGO_URL}" class="w-12 h-12 rounded-full object-contain bg-slate-950 p-0.5">
-                                <img src="${team.logo || BRAND_LOGO_URL}" class="w-12 h-12 object-contain rounded-lg">
-                            </div>
-                            <div class="text-center flex-1 px-4">
-                                <p class="text-[10px] font-extrabold tracking-widest text-amber-700 uppercase">FANTASISTA EVENT</p>
-                                <h2 class="text-base font-extrabold uppercase">DAFTAR SUSUNAN PEMAIN (DSP)</h2>
-                                <h3 class="text-sm font-bold text-emerald-800 uppercase">${escapeHtml(team.name)}</h3>
-                            </div>
-                            <span class="px-2.5 py-1 border border-slate-800 font-bold text-[10px] uppercase">${escapeHtml(team.category || 'UMUM')}</span>
-                        </div>
-                        <table class="w-full mb-4 text-[11px] border border-slate-300">
-                            <tr>
-                                <td class="p-1.5 font-semibold bg-slate-50 border border-slate-300 w-32">Nama Tim</td>
-                                <td class="p-1.5 font-bold border border-slate-300">${escapeHtml(team.name)}</td>
-                                <td class="p-1.5 font-semibold bg-slate-50 border border-slate-300 w-32">Manajer Tim</td>
-                                <td class="p-1.5 border border-slate-300">${escapeHtml(team.manager || '-')}</td>
-                            </tr>
-                            <tr>
-                                <td class="p-1.5 font-semibold bg-slate-50 border border-slate-300">Kota Asal</td>
-                                <td class="p-1.5 border border-slate-300">${escapeHtml(team.city || '-')}</td>
-                                <td class="p-1.5 font-semibold bg-slate-50 border border-slate-300">Pertandingan</td>
-                                <td class="p-1.5 border border-slate-300">............................................</td>
-                            </tr>
-                        </table>
-                        <h4 class="font-bold uppercase text-[11px] bg-emerald-800 text-white px-2.5 py-1 border border-slate-500 border-b-0">I. Pemain Inti (Starting Line-Up)</h4>
-                        <table class="w-full border-collapse border border-slate-500 mb-4 text-[11px]">
-                            <thead><tr class="bg-slate-100 font-bold text-center"><td class="border border-slate-500 py-1 px-2 w-10">No</td><td class="border border-slate-500 py-1 px-2 w-16">No. Pgg</td><td class="border border-slate-500 py-1 px-2">Nama Lengkap Pemain</td><td class="border border-slate-500 py-1 px-2 w-16">Posisi</td><td class="border border-slate-500 py-1 px-2 w-24">Tgl Lahir</td><td class="border border-slate-500 py-1 px-2 w-24">Verifikasi</td></tr></thead>
-                            <tbody>${inti.length === 0 ? '<tr><td colspan="6" class="border border-slate-500 py-2 text-center text-slate-400">Belum ada pemain</td></tr>' : inti.map((p, i) => `<tr><td class="border border-slate-500 py-1 px-2 text-center">${i + 1}</td><td class="border border-slate-500 py-1 px-2 text-center font-bold">${escapeHtml(p.number || '-')}</td><td class="border border-slate-500 py-1 px-2 font-semibold uppercase">${escapeHtml(p.name)}</td><td class="border border-slate-500 py-1 px-2 text-center">${escapeHtml(p.position)}</td><td class="border border-slate-500 py-1 px-2 text-center">${escapeHtml(p.dob || '-')}</td><td class="border border-slate-500 py-1 px-2 text-center font-bold">${p.verified ? 'SAH' : 'PENDING'}</td></tr>`).join('')}</tbody>
-                        </table>
-                        <h4 class="font-bold uppercase text-[11px] bg-slate-700 text-white px-2.5 py-1 border border-slate-500 border-b-0">II. Pemain Cadangan (Substitutes)</h4>
-                        <table class="w-full border-collapse border border-slate-500 mb-4 text-[11px]">
-                            <thead><tr class="bg-slate-100 font-bold text-center"><td class="border border-slate-500 py-1 px-2 w-10">No</td><td class="border border-slate-500 py-1 px-2 w-16">No. Pgg</td><td class="border border-slate-500 py-1 px-2">Nama Lengkap Pemain</td><td class="border border-slate-500 py-1 px-2 w-16">Posisi</td><td class="border border-slate-500 py-1 px-2 w-24">Tgl Lahir</td><td class="border border-slate-500 py-1 px-2 w-24">Verifikasi</td></tr></thead>
-                            <tbody>${cad.length === 0 ? '<tr><td colspan="6" class="border border-slate-500 py-2 text-center text-slate-400">-</td></tr>' : cad.map((p, i) => `<tr><td class="border border-slate-500 py-1 px-2 text-center">${i + 1}</td><td class="border border-slate-500 py-1 px-2 text-center font-bold">${escapeHtml(p.number || '-')}</td><td class="border border-slate-500 py-1 px-2 font-semibold uppercase">${escapeHtml(p.name)}</td><td class="border border-slate-500 py-1 px-2 text-center">${escapeHtml(p.position)}</td><td class="border border-slate-500 py-1 px-2 text-center">${escapeHtml(p.dob || '-')}</td><td class="border border-slate-500 py-1 px-2 text-center font-bold">${p.verified ? 'SAH' : 'PENDING'}</td></tr>`).join('')}</tbody>
-                        </table>
-                        <h4 class="font-bold uppercase text-[11px] bg-slate-200 text-slate-900 px-2.5 py-1 border border-slate-500 border-b-0">III. Official Tim di Bench</h4>
-                        <table class="w-full border-collapse border border-slate-500 mb-6 text-[11px]">
-                            <thead><tr class="bg-slate-50 font-bold text-center"><td class="border border-slate-500 py-1 px-2 w-10">No</td><td class="border border-slate-500 py-1 px-2">Nama Official</td><td class="border border-slate-500 py-1 px-2">Jabatan</td><td class="border border-slate-500 py-1 px-2 w-28">Verifikasi</td></tr></thead>
-                            <tbody>${team.officials.length === 0 ? '<tr><td colspan="4" class="border border-slate-500 py-2 text-center text-slate-400">Belum ada official</td></tr>' : team.officials.map((o, i) => `<tr><td class="border border-slate-500 py-1 px-2 text-center">${i + 1}</td><td class="border border-slate-500 py-1 px-2 font-semibold uppercase">${escapeHtml(o.name)}</td><td class="border border-slate-500 py-1 px-2">${escapeHtml(o.role)}</td><td class="border border-slate-500 py-1 px-2 text-center font-bold">${o.verified ? 'SAH' : 'PENDING'}</td></tr>`).join('')}</tbody>
-                        </table>
-                        <div class="grid grid-cols-3 gap-6 text-center pt-2 text-[11px]">
-                            <div><p class="mb-12">Pelatih / Manajer Tim</p><p class="font-bold underline">( ${escapeHtml(team.manager || '...........................')} )</p></div>
-                            <div><p class="mb-12">Pengawas Pertandingan</p><p class="font-bold underline">( ........................... )</p></div>
-                            <div><p class="mb-12">Wasit Pertandingan</p><p class="font-bold underline">( ........................... )</p></div>
-                        </div>
-                    </div>
-                `;
-                downloadBtn.onclick = () => saveColoredPdf('admin-pdf-render-target', `DSP_${safeTeamName}`);
-            } else {
-                titleEl.textContent = `Lembar Pengesahan Tim - ${team.name}`;
-                subEl.textContent = `${team.category || 'Umum'} • ${team.city || '-'}`;
-                const today = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-                const headCoach = team.officials.find(o => o.role === 'Pelatih Kepala');
-                target.innerHTML = `
-                    <div class="p-8 md:p-10 text-slate-900 text-xs leading-relaxed" style="max-width:210mm;">
-                        <div class="flex items-center justify-between border-b-4 border-double border-slate-800 pb-4 mb-6">
-                            <div class="flex items-center gap-2.5">
-                                <img src="${BRAND_LOGO_URL}" class="w-14 h-14 rounded-full object-contain bg-slate-950 p-0.5">
-                                <img src="${team.logo || BRAND_LOGO_URL}" class="w-14 h-14 object-contain rounded-lg">
-                            </div>
-                            <div class="text-center flex-1 px-4">
-                                <p class="text-[10px] font-extrabold tracking-widest text-amber-700 uppercase">FANTASISTA EVENT</p>
-                                <h2 class="text-lg font-extrabold uppercase tracking-wide">FORMULIR PENDAFTARAN & PENGESAHAN TIM</h2>
-                                <h3 class="text-base font-bold text-emerald-800 uppercase mt-0.5">${escapeHtml(team.name)}</h3>
-                                <p class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(team.address || team.city || '-')}</p>
-                            </div>
-                            <span class="px-2 py-1 border border-slate-800 font-bold text-[10px] uppercase">${escapeHtml(team.category || 'UMUM')}</span>
-                        </div>
-                        <table class="w-full mb-5 text-xs">
-                            <tr>
-                                <td class="w-36 py-1 font-semibold">Nama Klub / Tim</td><td class="w-4 py-1">:</td><td class="py-1 font-bold uppercase">${escapeHtml(team.name)}</td>
-                                <td class="w-32 py-1 font-semibold">Kota / Kabupaten</td><td class="w-4 py-1">:</td><td class="py-1">${escapeHtml(team.city || '-')}</td>
-                            </tr>
-                            <tr>
-                                <td class="py-1 font-semibold">Manajer Tim</td><td class="w-4 py-1">:</td><td class="py-1">${escapeHtml(team.manager || '-')}</td>
-                                <td class="py-1 font-semibold">Kategori Usia</td><td class="w-4 py-1">:</td><td class="py-1">${escapeHtml(team.category || '-')}</td>
-                            </tr>
-                        </table>
-                        <h4 class="font-bold uppercase text-xs bg-slate-100 px-2.5 py-1.5 border border-slate-400 border-b-0">A. Daftar Pelatih & Official</h4>
-                        <table class="w-full border-collapse border border-slate-400 mb-6 text-[11px]">
-                            <thead><tr class="bg-slate-50 font-bold text-center"><td class="border border-slate-400 py-1.5 px-2 w-10">No</td><td class="border border-slate-400 py-1.5 px-2">Nama Lengkap</td><td class="border border-slate-400 py-1.5 px-2">Jabatan</td><td class="border border-slate-400 py-1.5 px-2">Lisensi / NIK</td><td class="border border-slate-400 py-1.5 px-2">No. Telepon</td><td class="border border-slate-400 py-1.5 px-2 w-28">Status Verifikasi</td></tr></thead>
-                            <tbody>${team.officials.length === 0 ? '<tr><td colspan="6" class="border border-slate-400 py-2 text-center text-slate-400">Belum ada data official</td></tr>' : team.officials.map((o, i) => `<tr><td class="border border-slate-400 py-1.5 px-2 text-center">${i + 1}</td><td class="border border-slate-400 py-1.5 px-2 font-semibold">${escapeHtml(o.name)}</td><td class="border border-slate-400 py-1.5 px-2">${escapeHtml(o.role)}</td><td class="border border-slate-400 py-1.5 px-2 text-center">${escapeHtml(o.license || '-')}</td><td class="border border-slate-400 py-1.5 px-2 text-center">${escapeHtml(o.phone || '-')}</td><td class="border border-slate-400 py-1.5 px-2 text-center font-bold">${o.verified ? 'TERVERIFIKASI' : 'MENUNGGU'}</td></tr>`).join('')}</tbody>
-                        </table>
-                        <h4 class="font-bold uppercase text-xs bg-slate-100 px-2.5 py-1.5 border border-slate-400 border-b-0">B. Daftar Pemain Terdaftar</h4>
-                        <table class="w-full border-collapse border border-slate-400 mb-8 text-[11px]">
-                            <thead><tr class="bg-slate-50 font-bold text-center"><td class="border border-slate-400 py-1.5 px-2 w-10">No</td><td class="border border-slate-400 py-1.5 px-2 w-14">No. Pgg</td><td class="border border-slate-400 py-1.5 px-2">Nama Lengkap Pemain</td><td class="border border-slate-400 py-1.5 px-2 w-14">Posisi</td><td class="border border-slate-400 py-1.5 px-2 w-24">Tanggal Lahir</td><td class="border border-slate-400 py-1.5 px-2 w-32">NIK / NISN</td><td class="border border-slate-400 py-1.5 px-2 w-28">Status Verifikasi</td></tr></thead>
-                            <tbody>${team.players.length === 0 ? '<tr><td colspan="7" class="border border-slate-400 py-2 text-center text-slate-400">Belum ada data pemain terdaftar</td></tr>' : team.players.map((p, i) => `<tr><td class="border border-slate-400 py-1.5 px-2 text-center">${i + 1}</td><td class="border border-slate-400 py-1.5 px-2 text-center font-bold">${escapeHtml(p.number || '-')}</td><td class="border border-slate-400 py-1.5 px-2 font-semibold uppercase">${escapeHtml(p.name)}</td><td class="border border-slate-400 py-1.5 px-2 text-center">${escapeHtml(p.position)}</td><td class="border border-slate-400 py-1.5 px-2 text-center">${escapeHtml(p.dob || '-')}</td><td class="border border-slate-400 py-1.5 px-2 text-center">${escapeHtml(p.nik || '-')}</td><td class="border border-slate-400 py-1.5 px-2 text-center font-bold">${p.verified ? 'TERVERIFIKASI' : 'MENUNGGU'}</td></tr>`).join('')}</tbody>
-                        </table>
-                        <div class="grid grid-cols-3 gap-6 text-center pt-4">
-                            <div><p class="mb-16">Mengetahui,<br><strong>Pelatih Kepala</strong></p><p class="font-bold underline">( ${escapeHtml(headCoach ? headCoach.name : '...........................')} )</p></div>
-                            <div><p class="mb-16">Disahkan Oleh,<br><strong>Panitia / Asosiasi</strong></p><p class="font-bold underline">( ........................... )</p></div>
-                            <div><p class="mb-16">${escapeHtml(team.city || 'Kota')}, ${today}<br><strong>Manajer Tim</strong></p><p class="font-bold underline">( ${escapeHtml(team.manager || '...........................')} )</p></div>
-                        </div>
-                    </div>
-                `;
-                downloadBtn.onclick = () => saveColoredPdf('admin-pdf-render-target', `Pengesahan_${safeTeamName}`);
-            }
-
-            document.getElementById('admin-pdf-viewer-modal').classList.remove('hidden');
-        };
-        // Initialize Lucide Icons on Load
-        window.addEventListener('DOMContentLoaded', () => {
-            if (window.lucide) lucide.createIcons();
-        });
-        if (window.lucide) lucide.createIcons();
+        // Render initial icons
+        if (window.lucide) {
+            lucide.createIcons();
+        }
     </script>
 </body>
 </html>
