@@ -2276,6 +2276,11 @@
         // ==========================================
         // MERGE & PRESERVE ALL COMMITTEE COMPETITIONS
         // ==========================================
+        function isGenericDefaultCategory(nameStr) {
+            const lower = String(nameStr || '').trim().toLowerCase();
+            return /^kategori\s+(u-?\d+|umum|senior|junior)$/i.test(lower);
+        }
+
         function mergeAllCompetitions() {
             const seen = new Set();
             const merged = [];
@@ -2284,7 +2289,7 @@
                 const normName = String(item.name || item.title || '').trim();
                 const normAge = String(item.ageGroup || item.category || item.age || 'Umum').trim();
                 const key = `${normName.toLowerCase()}__${normAge.toLowerCase()}`;
-                if (!seen.has(key) && normName) {
+                if (!seen.has(key) && normName && !isGenericDefaultCategory(normName)) {
                     seen.add(key);
                     merged.push({
                         ...item,
@@ -2299,7 +2304,7 @@
                 const normName = String(item.name || item.title || item.label || item.id || '').trim();
                 const normAge = String(item.ageGroup || item.category || item.age || 'Umum').trim();
                 const key = `${normName.toLowerCase()}__${normAge.toLowerCase()}`;
-                if (!seen.has(key) && normName) {
+                if (!seen.has(key) && normName && !isGenericDefaultCategory(normName)) {
                     seen.add(key);
                     merged.push({
                         ...item,
@@ -2476,7 +2481,7 @@
             }
 
             teamCatSelect.innerHTML = optionsHtml;
-            if (currentCat) {
+            if (currentCat && !isGenericDefaultCategory(currentCat)) {
                 const exists = Array.from(teamCatSelect.options).some(opt => opt.value === currentCat);
                 if (!exists) {
                     const extraOpt = document.createElement('option');
@@ -2492,7 +2497,7 @@
                 const uniqueCats = new Set();
                 competitionsList.forEach(c => uniqueCats.add(`${c.name} (${c.ageGroup})`));
                 adminAllTeamsCache.forEach(t => {
-                    if (t.category) uniqueCats.add(t.category);
+                    if (t.category && !isGenericDefaultCategory(t.category)) uniqueCats.add(t.category);
                 });
                 adminCompFilter.innerHTML = '<option value="ALL">Semua Kompetisi</option>' +
                     Array.from(uniqueCats).map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
@@ -2599,7 +2604,7 @@
             document.getElementById('team-alias').value = team.alias || '';
             document.getElementById('team-city').value = team.city || '';
             const catSelect = document.getElementById('team-category');
-            if (team.category) {
+            if (team.category && !isGenericDefaultCategory(team.category)) {
                 const exists = Array.from(catSelect.options).some(opt => opt.value === team.category);
                 if (!exists) {
                     const opt = document.createElement('option');
@@ -2607,8 +2612,10 @@
                     opt.textContent = team.category;
                     catSelect.appendChild(opt);
                 }
+                catSelect.value = team.category;
+            } else {
+                catSelect.value = '';
             }
-            catSelect.value = team.category || '';
             document.getElementById('team-manager').value = team.manager || '';
             document.getElementById('team-manager-wa').value = team.managerWa || '';
             document.getElementById('team-address').value = team.address || '';
