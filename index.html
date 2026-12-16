@@ -2314,10 +2314,6 @@
                 renderAdminUsers();
                 refreshAdminTeamsOverview();
             });
-
-            unsubTeams = onSnapshot(collectionGroup(db, 'teams'), () => {
-                if (isVerifiedAdmin) refreshAdminTeamsOverview();
-            }, (err) => console.warn('CollectionGroup teams fallback:', err));
         }
 
         // ==========================================
@@ -3769,7 +3765,7 @@
 
         // ==========================================
         // SINKRONISASI CEPAT & PENGELOMPOKAN TIM PER KOMPETISI
-        // (MENDUKUNG PEMULIHAN DATA TIM LAMA & BARU)
+        // (MENDUKUNG PEMULIHAN DATA TIM LAMA & BARU + FALLBACK RULES)
         // ==========================================
         let isRefreshingAdminTeams = false;
         window.refreshAdminTeamsOverview = async function(manualTrigger = false) {
@@ -3778,18 +3774,31 @@
             const container = document.getElementById('admin-teams-grouped-container');
 
             try {
-                const [teamsCgSnap, playersCgSnap, officialsCgSnap, legacyProfileSnap] = await Promise.all([
-                    getDocs(collectionGroup(db, 'teams')),
-                    getDocs(collectionGroup(db, 'players')),
-                    getDocs(collectionGroup(db, 'officials')),
-                    getDocs(collectionGroup(db, 'profile'))
-                ]);
+                // Pastikan daftar akun terdaftar sudah dimuat terlebih dahulu
+                let accountsToScan = [...registeredAccounts];
+                if (accountsToScan.length === 0) {
+                    const accSnap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'accounts'));
+                    accountsToScan = accSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    registeredAccounts = accountsToScan;
+                }
 
                 const emailByAccKey = {};
-                registeredAccounts.forEach(acc => {
-                    if (acc.id) emailByAccKey[acc.id] = acc.email || acc.id;
-                    if (acc.email) emailByAccKey[generateAccountKey(acc.email)] = acc.email;
-                    if (acc.uid) emailByAccKey[acc.uid] = acc.email || acc.uid;
+                const candidateKeys = new Set();
+
+                accountsToScan.forEach(acc => {
+                    if (acc.id) {
+                        emailByAccKey[acc.id] = acc.email || acc.id;
+                        candidateKeys.add(acc.id);
+                    }
+                    if (acc.email) {
+                        const genKey = generateAccountKey(acc.email);
+                        emailByAccKey[genKey] = acc.email;
+                        candidateKeys.add(genKey);
+                    }
+                    if (acc.uid) {
+                        emailByAccKey[acc.uid] = acc.email || acc.uid;
+                        candidateKeys.add(acc.uid);
+                    }
                 });
 
                 const extractUserKeyFromPath = (path) => {
@@ -3801,73 +3810,98 @@
                     return parts[0] || 'unknown';
                 };
 
-                const playersByAcc = {};
-                playersCgSnap.docs.forEach(d => {
-                    const accKey = extractUserKeyFromPath(d.ref.path);
-                    if (!playersByAcc[accKey]) playersByAcc[accKey] = [];
-                    playersByAcc[accKey].push({ id: d.id, _docPath: d.ref.path, ...d.data() });
-                });
-
-                const officialsByAcc = {};
-                officialsCgSnap.docs.forEach(d => {
-                    const accKey = extractUserKeyFromPath(d.ref.path);
-                    if (!officialsByAcc[accKey]) officialsByAcc[accKey] = [];
-                    officialsByAcc[accKey].push({ id: d.id, _docPath: d.ref.path, ...d.data() });
-                });
-
                 const compiled = [];
                 const seenTeamKeys = new Set();
 
-                // 1. Muat seluruh tim dari koleksi 'teams' (termasuk sub-koleksi tim lama maupun baru)
-                teamsCgSnap.docs.forEach(td => {
-                    const accKey = extractUserKeyFromPath(td.ref.path);
-                    const uniqueKey = `${accKey}__${td.id}`;
-                    if (seenTeamKeys.has(uniqueKey)) return;
-                    seenTeamKeys.add(uniqueKey);
+                // Jalankan kueri paralel per akun (aman terhadap Firestore Rules tanpa perlu index collectionGroup)
+                const keysList = Array.from(candidateKeys);
+                const accountResults = await Promise.all(keysList.map(async (accKey) => {
+                    const [teamsSnap, playersSnap, officialsSnap, legacyMainSnap] = await Promise.all([
+                        getDocs(collection(db, 'artifacts', appId, 'users', accKey, 'teams')).catch(() => ({ docs: [] })),
+                        getDocs(collection(db, 'artifacts', appId, 'users', accKey, 'players')).catch(() => ({ docs: [] })),
+                        getDocs(collection(db, 'artifacts', appId, 'users', accKey, 'officials')).catch(() => ({ docs: [] })),
+                        getDoc(doc(db, 'artifacts', appId, 'users', accKey, 'profile', 'main')).catch(() => ({ exists: () => false }))
+                    ]);
+                    return { accKey, teamsSnap, playersSnap, officialsSnap, legacyMainSnap };
+                }));
 
-                    const data = td.data();
-                    if (!data || (!data.name && !data.manager && !data.city)) return;
+                accountResults.forEach(({ accKey, teamsSnap, playersSnap, officialsSnap, legacyMainSnap }) => {
+                    const accPlayers = (playersSnap.docs || []).map(d => ({ id: d.id, ...d.data() }));
+                    const accOfficials = (officialsSnap.docs || []).map(d => ({ id: d.id, ...d.data() }));
 
-                    const accPlayers = playersByAcc[accKey] || [];
-                    const accOfficials = officialsByAcc[accKey] || [];
-                    compiled.push({
-                        id: td.id,
-                        ...data,
-                        _docPath: td.ref.path,
-                        isLegacy: false,
-                        ownerAccountKey: accKey,
-                        ownerEmail: data.ownerEmail || emailByAccKey[accKey] || accKey,
-                        players: accPlayers.filter(p => !p.teamId || p.teamId === td.id),
-                        officials: accOfficials.filter(o => !o.teamId || o.teamId === td.id)
+                    (teamsSnap.docs || []).forEach(td => {
+                        const uniqueKey = `${accKey}__${td.id}`;
+                        if (seenTeamKeys.has(uniqueKey)) return;
+                        seenTeamKeys.add(uniqueKey);
+
+                        const data = td.data();
+                        if (!data || (!data.name && !data.manager && !data.city)) return;
+
+                        compiled.push({
+                            id: td.id,
+                            ...data,
+                            isLegacy: false,
+                            ownerAccountKey: accKey,
+                            ownerEmail: data.ownerEmail || emailByAccKey[accKey] || accKey,
+                            players: accPlayers.filter(p => !p.teamId || p.teamId === td.id),
+                            officials: accOfficials.filter(o => !o.teamId || o.teamId === td.id)
+                        });
                     });
+
+                    // Pulihkan juga data tim lama di profile/main jika ada
+                    if (legacyMainSnap && legacyMainSnap.exists()) {
+                        const data = legacyMainSnap.data();
+                        if (data && data.name) {
+                            const alreadyExists = compiled.some(
+                                t => t.ownerAccountKey === accKey && String(t.name || '').trim().toLowerCase() === String(data.name || '').trim().toLowerCase()
+                            );
+                            if (!alreadyExists) {
+                                compiled.push({
+                                    id: 'legacy_main',
+                                    ...data,
+                                    isLegacy: true,
+                                    ownerAccountKey: accKey,
+                                    ownerEmail: data.ownerEmail || emailByAccKey[accKey] || accKey,
+                                    players: accPlayers,
+                                    officials: accOfficials
+                                });
+                            }
+                        }
+                    }
                 });
 
-                // 2. Pulihkan juga data tim lama yang tersimpan di 'profile/main' jika belum termigrasi
-                legacyProfileSnap.docs.forEach(pd => {
-                    if (pd.id !== 'main') return;
-                    const accKey = extractUserKeyFromPath(pd.ref.path);
-                    const data = pd.data();
-                    if (!data || !data.name) return;
+                // Tambahan: coba collectionGroup secara opsional jika diizinkan rules untuk menangkap jalur lain
+                try {
+                    const extraTeamsSnap = await getDocs(collectionGroup(db, 'teams'));
+                    for (const td of extraTeamsSnap.docs) {
+                        const accKey = extractUserKeyFromPath(td.ref.path);
+                        const uniqueKey = `${accKey}__${td.id}`;
+                        if (seenTeamKeys.has(uniqueKey)) continue;
+                        seenTeamKeys.add(uniqueKey);
 
-                    // Lewati jika akun ini sudah punya tim dengan nama sama di koleksi teams
-                    const alreadyExists = compiled.some(
-                        t => t.ownerAccountKey === accKey && String(t.name || '').trim().toLowerCase() === String(data.name || '').trim().toLowerCase()
-                    );
-                    if (alreadyExists) return;
+                        const data = td.data();
+                        if (!data || (!data.name && !data.manager && !data.city)) continue;
 
-                    const accPlayers = playersByAcc[accKey] || [];
-                    const accOfficials = officialsByAcc[accKey] || [];
-                    compiled.push({
-                        id: 'legacy_main',
-                        ...data,
-                        _docPath: pd.ref.path,
-                        isLegacy: true,
-                        ownerAccountKey: accKey,
-                        ownerEmail: data.ownerEmail || emailByAccKey[accKey] || accKey,
-                        players: accPlayers,
-                        officials: accOfficials
-                    });
-                });
+                        const [pSnap, oSnap] = await Promise.all([
+                            getDocs(collection(db, 'artifacts', appId, 'users', accKey, 'players')).catch(() => ({ docs: [] })),
+                            getDocs(collection(db, 'artifacts', appId, 'users', accKey, 'officials')).catch(() => ({ docs: [] }))
+                        ]);
+                        const accPlayers = (pSnap.docs || []).map(d => ({ id: d.id, ...d.data() }));
+                        const accOfficials = (oSnap.docs || []).map(d => ({ id: d.id, ...d.data() }));
+
+                        compiled.push({
+                            id: td.id,
+                            ...data,
+                            isLegacy: false,
+                            ownerAccountKey: accKey,
+                            ownerEmail: data.ownerEmail || emailByAccKey[accKey] || accKey,
+                            players: accPlayers.filter(p => !p.teamId || p.teamId === td.id),
+                            officials: accOfficials.filter(o => !o.teamId || o.teamId === td.id)
+                        });
+                    }
+                } catch (_) {
+                    // Abaikan jika Firestore Rules tidak mengizinkan collectionGroup
+                }
 
                 adminAllTeamsCache = compiled;
                 playersList = compiled.flatMap(t => t.players);
@@ -3891,7 +3925,7 @@
             } catch (err) {
                 console.error('Fast sync error:', err);
                 if (container) {
-                    container.innerHTML = '<p class="py-8 text-center text-red-500 text-xs">Gagal memuat data tim. Periksa koneksi internet Anda.</p>';
+                    container.innerHTML = `<p class="py-8 text-center text-red-500 text-xs">Gagal memuat data tim: ${escapeHtml(err.message || 'Periksa izin akses Firestore')}</p>`;
                 }
             } finally {
                 isRefreshingAdminTeams = false;
