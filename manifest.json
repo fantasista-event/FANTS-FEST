@@ -1,0 +1,26 @@
+{
+  "name": "FANTASISTA EVENT",
+  "short_name": "Fantasista",
+  "description": "Sistem Informasi & Database Tim Sepak Bola dan Futsal FANTASISTA EVENT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#09090b",
+  "theme_color": "#059669",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='96' fill='%23111315' stroke='%23f59e0b' stroke-width='8'/%3E%3Ctext x='100' y='122' text-anchor='middle' font-family='sans-serif' font-size='72' font-weight='900' fill='%23fde047'%3EFE%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='96' fill='%23111315' stroke='%23f59e0b' stroke-width='8'/%3E%3Ctext x='100' y='122' text-anchor='middle' font-family='sans-serif' font-size='72' font-weight='900' fill='%23fde047'%3EFE%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
