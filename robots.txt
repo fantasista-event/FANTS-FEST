@@ -1,1 +1,4 @@
+User-agent: *
+Allow: /
 
+Sitemap: https://fantasista-event.github.io/FANTS-FEST/sitemap.xml
