@@ -36,5 +36,6 @@ export const publicCol = (name) => collection(db, "artifacts", APP_ID, "public",
 export const userCol = (accKey, name) => collection(db, "artifacts", APP_ID, "users", accKey, name);
 export const publicDoc = (name, id) => doc(db, "artifacts", APP_ID, "public", "data", name, id);
 export const userDoc = (accKey, name, id) => doc(db, "artifacts", APP_ID, "users", accKey, name, id);
+export { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, getDocs, onSnapshot };
 
 export { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, getDoc, setDoc, addDoc, updateDoc, deleteDoc, getDocs, onSnapshot };
