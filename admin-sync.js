@@ -1,117 +1,95 @@
-import { collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-import { db, appId, appState } from "./firebase-init.js";
+import { ADMIN_EMAIL, publicCol, publicDoc, userCol, userDoc, addDoc, updateDoc, deleteDoc, getDocs, onSnapshot, generateAccountKey } from "./firebase-init.js";
 
-const ADMIN_SYNC_TTL_MS = 60 * 1000;
-const ADMIN_SYNC_BATCH_SIZE = 10;
+export function subscribePublicBoards(onUpdate) {
+    const state = { standings: [], matches: [], highlights: [], publicTeams: [], publicPlayers: [] };
+    const emit = () => onUpdate({ ...state });
 
-let isFetching = false;
-let lastSyncAt = 0;
-let accountsCache = { docs: [], byKey: {}, fetchedAt: 0 };
-
-async function getAccountsCached(force = false) {
-    const now = Date.now();
-    if (!force && accountsCache.docs.length > 0 && (now - accountsCache.fetchedAt) < ADMIN_SYNC_TTL_MS) {
-        return accountsCache;
-    }
-    const snap = await getDocs(collection(db, "artifacts", appId, "public", "data", "accounts"));
-    const byKey = {};
-    snap.docs.forEach((d) => {
-        byKey[d.id] = d.data().email || d.id;
-    });
-    accountsCache = { docs: snap.docs, byKey, fetchedAt: now };
-    return accountsCache;
+    const unsubs = [
+        onSnapshot(publicCol("standings"), (snap) => {
+            state.standings = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (Number(b.points) || 0) - (Number(a.points) || 0) || (Number(b.gd) || 0) - (Number(a.gd) || 0));
+            emit();
+        }),
+        onSnapshot(publicCol("matches"), (snap) => {
+            state.matches = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            emit();
+        }),
+        onSnapshot(publicCol("highlights"), (snap) => {
+            state.highlights = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+            emit();
+        }),
+        onSnapshot(publicCol("teams_directory"), (snap) => {
+            state.publicTeams = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            emit();
+        }),
+        onSnapshot(publicCol("players_directory"), (snap) => {
+            state.publicPlayers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            emit();
+        })
+    ];
+    return () => unsubs.forEach(u => u && u());
 }
 
-async function runInBatches(items, batchSize, worker) {
-    const results = [];
-    for (let i = 0; i < items.length; i += batchSize) {
-        const batch = items.slice(i, i + batchSize);
-        results.push(...await Promise.all(batch.map(worker)));
-    }
-    return results;
+export async function syncPublicDirectoriesFromAdmin(teams, players) {
+    await Promise.all(teams.map(t => setDoc(publicDoc("teams_directory", `${t.ownerAccountKey}_${t.id}`), {
+        teamId: t.id, name: t.name, city: t.city || "", category: t.category || "", logo: t.logo || "", status: t.status || "pending"
+    })));
+    await Promise.all(players.map(p => setDoc(publicDoc("players_directory", `${p._ownerAccountKey}_${p.id}`), {
+        playerId: p.id, teamId: p.teamId || "", teamName: p.teamName || "", name: p.name, number: p.number || "", position: p.position || "", photo: p.photo || "", verified: Boolean(p.verified)
+    })));
 }
 
-export async function refreshAdminTeamsOverview(showToastFlag = false, force = false) {
-    if (!appState.isVerifiedAdmin || isFetching) return;
-
-    const now = Date.now();
-    if (!force && !showToastFlag && appState.adminAllTeamsCache.length > 0 && (now - lastSyncAt) < ADMIN_SYNC_TTL_MS) {
-        window.renderAdminGroupedTeams?.();
-        window.renderAdminPlayerSearch?.();
-        return;
-    }
-
-    isFetching = true;
-    try {
-        const { docs: accDocs, byKey: emailByKey } = await getAccountsCached(force || showToastFlag);
-        const keys = new Set(accDocs.map((d) => d.id));
-        appState.registeredAccounts.forEach((a) => keys.add(a.id));
-        if (appState.activeAccountKey) keys.add(appState.activeAccountKey);
-
-        const teams = [];
-        const players = [];
-        const officials = [];
-
-        const batchResults = await runInBatches(Array.from(keys), ADMIN_SYNC_BATCH_SIZE, async (accKey) => {
-            try {
-                const tSnap = await getDocs(collection(db, "artifacts", appId, "users", accKey, "teams"));
-                if (tSnap.empty) return null;
-
-                const [pSnap, oSnap] = await Promise.all([
-                    getDocs(collection(db, "artifacts", appId, "users", accKey, "players")),
-                    getDocs(collection(db, "artifacts", appId, "users", accKey, "officials"))
-                ]);
-                return { accKey, tSnap, pSnap, oSnap };
-            } catch {
-                return null;
-            }
-        });
-
-        batchResults.forEach((res) => {
-            if (!res) return;
-            const { accKey, tSnap, pSnap, oSnap } = res;
-            const accPlayers = pSnap.docs.map((d) => ({ id: d.id, ...d.data(), _ownerAccountKey: accKey }));
-            const accOfficials = oSnap.docs.map((d) => ({ id: d.id, ...d.data(), _ownerAccountKey: accKey }));
-
-            players.push(...accPlayers);
-            officials.push(...accOfficials);
-
-            tSnap.docs.forEach((d) => {
-                const tData = d.data();
-                const teamPlayers = accPlayers.filter((p) => p.teamId === d.id);
-                const teamOfficials = accOfficials.filter((o) => o.teamId === d.id);
-                teams.push({
-                    id: d.id,
-                    ...tData,
-                    ownerAccountKey: accKey,
-                    ownerEmail: tData.ownerEmail || emailByKey[accKey] || accKey,
-                    players: teamPlayers,
-                    officials: teamOfficials,
-                    playerCount: teamPlayers.length,
-                    officialCount: teamOfficials.length
-                });
-            });
-        });
-
-        appState.adminAllTeamsCache = teams;
-        appState.playersList = players;
-        appState.officialsList = officials;
-        lastSyncAt = Date.now();
-
-        window.populateCompetitionSelects?.();
-        window.populateTeamDropdowns?.();
-        window.renderUserTeamsGrid?.();
-        window.updateDashboardUI?.();
-        window.renderAdminGroupedTeams?.();
-        window.renderAdminPlayerSearch?.();
-        window.renderAwardsGrid?.();
-
-        if (showToastFlag) {
-            window.showToast?.(`Sinkronisasi selesai (${teams.length} tim).`, "success");
-        }
-    } finally {
-        isFetching = false;
-    }
+export async function saveStandingManual(payload, id = "") {
+    const won = Number(payload.won) || 0;
+    const drawn = Number(payload.drawn) || 0;
+    const docData = { ...payload, points: won * 3 + drawn, updatedAt: new Date().toISOString() };
+    if (id) return updateDoc(publicDoc("standings", id), docData);
+    return addDoc(publicCol("standings"), { ...docData, createdAt: new Date().toISOString() });
 }
 
-window.refreshAdminTeamsOverview = refreshAdminTeamsOverview;
+export const deleteStandingManual = (id) => deleteDoc(publicDoc("standings", id));
+
+export async function saveMatchManual(payload, id = "") {
+    const docData = { ...payload, updatedAt: new Date().toISOString() };
+    if (id) return updateDoc(publicDoc("matches", id), docData);
+    return addDoc(publicCol("matches"), { ...docData, createdAt: new Date().toISOString() });
+}
+
+export const deleteMatchManual = (id) => deleteDoc(publicDoc("matches", id));
+
+export async function saveHighlightPhoto(payload) {
+    return addDoc(publicCol("highlights"), { ...payload, createdAt: new Date().toISOString() });
+}
+
+export const deleteHighlightPhoto = (id) => deleteDoc(publicDoc("highlights", id));
+
+export async function fetchAllTeamsAndPlayersAdmin(currentEmail, activeAccountKey) {
+    if (String(currentEmail || "").toLowerCase() !== ADMIN_EMAIL) return { teams: [], players: [], officials: [] };
+    const accSnap = await getDocs(publicCol("accounts"));
+    const keys = new Set(accSnap.docs.map(d => d.id));
+    if (activeAccountKey) keys.add(activeAccountKey);
+
+    const teams = [];
+    const players = [];
+    const officials = [];
+
+    await Promise.all(Array.from(keys).map(async (accKey) => {
+        try {
+            const [tSnap, pSnap, oSnap] = await Promise.all([
+                getDocs(userCol(accKey, "teams")),
+                getDocs(userCol(accKey, "players")),
+                getDocs(userCol(accKey, "officials"))
+            ]);
+            pSnap.docs.forEach(d => players.push({ id: d.id, ...d.data(), _ownerAccountKey: accKey }));
+            oSnap.docs.forEach(d => officials.push({ id: d.id, ...d.data(), _ownerAccountKey: accKey }));
+            tSnap.docs.forEach(d => teams.push({ id: d.id, ...d.data(), ownerAccountKey: accKey }));
+        } catch {}
+    }));
+
+    return { teams, players, officials };
+}
+
+export const setAccountApprovalAdmin = (accKey, status) => updateDoc(publicDoc("accounts", accKey), { status, approvedAt: status === "approved" ? new Date().toISOString() : null });
+export const verifyTeamAdmin = (accKey, teamId, status) => updateDoc(userDoc(accKey, "teams", teamId), { status });
+export { generateAccountKey };
