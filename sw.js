@@ -1,8 +1,13 @@
-const CACHE_NAME = 'fantasista-event-v1';
+const CACHE_NAME = 'fantasista-event-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './firebase-init.js',
+  './admin-sync.js',
+  './team-crud.js',
+  './player-official-crud.js',
+  './ui-core.js'
 ];
 
 const BYPASS_HOSTS = [
