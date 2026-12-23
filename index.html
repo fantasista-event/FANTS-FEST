@@ -247,7 +247,7 @@
                         <div><label class="block text-xs font-semibold mb-1">Nomor WhatsApp Manajer *</label><input type="tel" id="team-manager-wa" required class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"></div>
                         <div class="md:col-span-2"><label class="block text-xs font-semibold mb-1">Upload Logo Tim * <span class="text-red-500">(Wajib)</span></label><div class="flex flex-wrap items-center gap-3"><img id="team-logo-preview" src="https://placehold.co/80x80/f8fafc/64748b?text=LOGO" class="w-14 h-14 rounded-xl object-contain border p-1 shrink-0"><input type="file" id="team-logo-file" accept="image/*" onchange="handleImageUpload(this,'team-logo','team-logo-preview')" class="text-xs max-w-full"><input type="hidden" id="team-logo"></div></div>
                         <div class="md:col-span-2"><label class="block text-xs font-semibold mb-1">Alamat Sekretariat</label><input type="text" id="team-address" class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"></div>
-                        <div class="md:col-span-2 flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-2"><button type="button" onclick="prepareNewTeamForm()" class="px-4 py-2.5 bg-slate-100 rounded-xl text-sm font-semibold">Reset</button><button type="submit" class="px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-semibold">Simpan Data Tim</button></div>
+                        <div class="md:col-span-2 flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-2"><button type="button" onclick="prepareNewTeamForm()" class="px-4 py-2.5 bg-slate-100 rounded-xl text-sm font-semibold">Reset</button><button type="submit" id="btn-save-team" class="px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-semibold">Simpan Data Tim</button></div>
                     </form>
                 </div>
                 <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-100 shadow-sm">
@@ -375,10 +375,13 @@
             <!-- ID CARD -->
             <section id="sec-idcard" class="hidden space-y-6">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div><h1 class="text-xl sm:text-2xl font-bold text-slate-900">Generator ID Card Peserta (B2)</h1></div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Generator ID Card Peserta (B2)</h1>
+                        <p class="text-xs text-slate-500">Pemain yang belum terverifikasi Admin tidak ditampilkan pada ID Card.</p>
+                    </div>
                     <div class="flex flex-wrap gap-2">
                         <select id="idcard-team-select" onchange="renderIdCards()" class="flex-1 sm:flex-initial px-3.5 py-2.5 bg-white border rounded-xl text-sm font-semibold"><option value="ALL">Semua Tim</option></select>
-                        <select id="idcard-filter" onchange="renderIdCards()" class="flex-1 sm:flex-initial px-3.5 py-2.5 bg-white border rounded-xl text-sm"><option value="ALL">Semua</option><option value="PEMAIN">Pemain</option><option value="OFFICIAL">Official</option></select>
+                        <select id="idcard-filter" onchange="renderIdCards()" class="flex-1 sm:flex-initial px-3.5 py-2.5 bg-white border rounded-xl text-sm"><option value="ALL">Semua</option><option value="PEMAIN">Pemain Terverifikasi</option><option value="OFFICIAL">Official Terverifikasi</option></select>
                         <button type="button" onclick="saveColoredPdf('idcard-print-container','ID_Card_B2')" class="flex-1 sm:flex-initial px-4 py-2.5 bg-emerald-600 text-white text-sm font-semibold rounded-xl">Save PDF</button>
                         <button type="button" onclick="printSection('idcard-print-container')" class="flex-1 sm:flex-initial px-4 py-2.5 bg-slate-900 text-white text-sm font-semibold rounded-xl">Cetak (A4)</button>
                     </div>
@@ -466,7 +469,7 @@
     <!-- MODALS -->
     <div id="doc-preview-modal" class="fixed inset-0 bg-slate-900/75 z-[60] hidden flex items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl flex flex-col max-h-[90vh]"><div class="flex justify-between border-b pb-3 mb-4"><h3 class="font-bold" id="doc-preview-modal-title">Pratinjau</h3><button type="button" onclick="closeDocPreviewModal()"><i data-lucide="x" class="w-5 h-5"></i></button></div><div class="flex-1 overflow-auto flex items-center justify-center bg-slate-100 rounded-xl p-3"><img id="doc-preview-modal-img" class="max-w-full max-h-[68vh] object-contain rounded-lg"></div><div class="flex justify-end gap-2 pt-3"><a id="doc-preview-download-link" download="dokumen.jpg" class="px-4 py-2 bg-blue-50 text-blue-700 rounded-xl text-xs font-semibold">Unduh</a><button type="button" onclick="closeDocPreviewModal()" class="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold">Tutup</button></div></div></div>
 
-    <div id="admin-team-detail-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-5xl w-full p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto"><div class="flex justify-between border-b pb-4 mb-5"><div class="flex items-center gap-3 min-w-0"><img id="modal-team-logo" data-brand-logo class="w-12 h-12 object-contain shrink-0"><div class="min-w-0"><h3 class="text-lg font-extrabold truncate" id="modal-team-name">Tim</h3><p class="text-xs text-slate-500 truncate" id="modal-team-subtitle">-</p></div></div><button type="button" onclick="closeAdminTeamDetailModal()"><i data-lucide="x" class="w-5 h-5"></i></button></div><div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border mb-4 text-xs"><div><span class="text-slate-400 block">Manajer</span><span class="font-bold" id="modal-team-manager">-</span></div><div><span class="text-slate-400 block">Email</span><span class="font-semibold text-blue-700 break-all" id="modal-team-owner-email">-</span></div><div><span class="text-slate-400 block">Kompetisi</span><span class="font-bold text-emerald-700" id="modal-team-category">-</span></div><div><span class="text-slate-400 block">Alamat</span><span class="font-semibold" id="modal-team-address">-</span></div></div><div class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl p-3.5 mb-6 text-xs"><div><strong>Status Tim:</strong> <span id="modal-team-status-badge" class="px-2.5 py-0.5 rounded-full font-bold">Menunggu</span></div><div class="flex flex-wrap gap-2" id="modal-team-admin-controls"></div></div><div class="mb-6"><div class="flex flex-wrap justify-between gap-2 mb-2"><h4 class="font-bold text-sm">Official (<span id="modal-team-official-count">0</span>)</h4><button type="button" onclick="verifyAllTeamMembers('officials')" class="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-lg">✓ Verifikasi Semua</button></div><div class="overflow-x-auto border rounded-xl"><table class="w-full text-xs"><thead><tr class="bg-slate-50 border-b text-slate-500 uppercase"><th class="py-2 px-3">Nama</th><th class="py-2 px-3">Jabatan</th><th class="py-2 px-3">Dok</th><th class="py-2 px-3">Status</th><th class="py-2 px-3 text-right">Aksi</th></tr></thead><tbody id="modal-team-officials-body" class="divide-y"></tbody></table></div></div><div><div class="flex flex-wrap justify-between gap-2 mb-2"><h4 class="font-bold text-sm">Pemain (<span id="modal-team-player-count">0</span>)</h4><button type="button" onclick="verifyAllTeamMembers('players')" class="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-lg">✓ Verifikasi Semua</button></div><div class="overflow-x-auto border rounded-xl"><table class="w-full text-xs"><thead><tr class="bg-slate-50 border-b text-slate-500 uppercase"><th class="py-2 px-3">#</th><th class="py-2 px-3">Pemain</th><th class="py-2 px-3">Posisi</th><th class="py-2 px-3">NIK/Lahir</th><th class="py-2 px-3">Dokumen</th><th class="py-2 px-3">Status</th><th class="py-2 px-3 text-right">Aksi</th></tr></thead><tbody id="modal-team-players-body" class="divide-y"></tbody></table></div></div></div></div>
+    <div id="admin-team-detail-modal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-5xl w-full p-5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto"><div class="flex justify-between border-b pb-4 mb-5"><div class="flex items-center gap-3 min-w-0"><img id="modal-team-logo" data-brand-logo class="w-12 h-12 object-contain shrink-0"><div class="min-w-0"><h3 class="text-lg font-extrabold truncate" id="modal-team-name">Tim</h3><p class="text-xs text-slate-500 truncate" id="modal-team-subtitle">-</p></div></div><button type="button" onclick="closeAdminTeamDetailModal()"><i data-lucide="x" class="w-5 h-5"></i></button></div><div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border mb-4 text-xs"><div><span class="text-slate-400 block">Manajer</span><span class="font-bold" id="modal-team-manager">-</span></div><div><span class="text-slate-400 block">Email</span><span class="font-semibold text-blue-700 break-all" id="modal-team-owner-email">-</span></div><div><span class="text-slate-400 block">Kompetisi</span><span class="font-bold text-emerald-700" id="modal-team-category">-</span></div><div><span class="text-slate-400 block">Alamat</span><span class="font-semibold" id="modal-team-address">-</span></div></div><div class="flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 rounded-xl p-3.5 mb-6 text-xs"><div><strong>Status Tim:</strong> <span id="modal-team-status-badge" class="px-2.5 py-0.5 rounded-full font-bold">Menunggu</span></div><div class="flex flex-wrap gap-2" id="modal-team-admin-controls"></div></div><div class="mb-6"><div class="flex flex-wrap justify-between gap-2 mb-2"><h4 class="font-bold text-sm">Official (<span id="modal-team-official-count">0</span>)</h4><button type="button" onclick="verifyAllTeamMembers('officials')" class="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-lg">✓ Verifikasi Semua</button></div><div class="overflow-x-auto border rounded-xl"><table class="w-full text-xs"><thead><tr class="bg-slate-50 border-b text-slate-500 uppercase"><th class="py-2 px-3">Nama</th><th class="py-2 px-3">Jabatan</th><th class="py-2 px-3">Foto & Lisensi</th><th class="py-2 px-3">Status</th><th class="py-2 px-3 text-right">Aksi</th></tr></thead><tbody id="modal-team-officials-body" class="divide-y"></tbody></table></div></div><div><div class="flex flex-wrap justify-between gap-2 mb-2"><h4 class="font-bold text-sm">Pemain (<span id="modal-team-player-count">0</span>)</h4><button type="button" onclick="verifyAllTeamMembers('players')" class="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-lg">✓ Verifikasi Semua</button></div><div class="overflow-x-auto border rounded-xl"><table class="w-full text-xs"><thead><tr class="bg-slate-50 border-b text-slate-500 uppercase"><th class="py-2 px-3">#</th><th class="py-2 px-3">Pemain</th><th class="py-2 px-3">Posisi</th><th class="py-2 px-3">NIK/Lahir</th><th class="py-2 px-3">Dokumen & Foto</th><th class="py-2 px-3">Status</th><th class="py-2 px-3 text-right">Aksi</th></tr></thead><tbody id="modal-team-players-body" class="divide-y"></tbody></table></div></div></div></div>
 
     <div id="admin-pdf-viewer-modal" class="fixed inset-0 bg-slate-900/75 z-[60] hidden flex items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-5xl w-full p-5 shadow-2xl flex flex-col max-h-[92vh]"><div class="flex flex-wrap justify-between gap-2 border-b pb-3 mb-4"><div><h3 class="font-extrabold" id="admin-pdf-modal-title">PDF</h3><p class="text-xs text-slate-500" id="admin-pdf-modal-subtitle"></p></div><div class="flex flex-wrap gap-2"><button type="button" id="btn-admin-save-pdf" class="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold">Download PDF</button><button type="button" onclick="printSection('admin-pdf-render-target')" class="px-3.5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold">Cetak</button><button type="button" onclick="closeAdminPdfViewerModal()"><i data-lucide="x" class="w-5 h-5"></i></button></div></div><div class="flex-1 overflow-auto bg-slate-200/70 rounded-xl p-4"><div id="admin-pdf-render-target" class="bg-white mx-auto"></div></div></div></div>
 
@@ -478,9 +481,9 @@
 
     <div id="admin-add-user-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl"><div class="flex justify-between border-b pb-3 mb-4"><h3 class="font-bold">Tambah & Izinkan User</h3><button type="button" onclick="closeAddUserByAdminModal()"><i data-lucide="x" class="w-5 h-5"></i></button></div><form id="form-admin-add-user" class="space-y-3"><input type="email" id="admin-new-email" required placeholder="Gmail User" class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><input type="text" id="admin-new-password" required minlength="6" placeholder="Sandi Awal" class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><select id="admin-new-role" class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><option value="user">Manajer Tim</option><option value="admin">Super Admin</option></select><div class="flex justify-end gap-2 pt-3 border-t"><button type="button" onclick="closeAddUserByAdminModal()" class="px-4 py-2 text-sm">Batal</button><button type="submit" class="px-5 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold">Simpan</button></div></form></div></div>
 
-    <div id="player-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto"><div class="flex justify-between border-b pb-3 mb-4"><h3 class="font-bold" id="player-modal-title">Tambah Pemain</h3><button type="button" onclick="closePlayerModal()"><i data-lucide="x" class="w-5 h-5"></i></button></div><form id="form-player" class="space-y-3"><input type="hidden" id="player-id"><input type="hidden" id="player-target-acc-key"><select id="player-team-id" required class="w-full px-3.5 py-2.5 bg-emerald-50/50 border rounded-xl text-sm font-semibold"></select><div class="grid grid-cols-1 sm:grid-cols-3 gap-3"><input type="text" id="player-name" required placeholder="Nama" class="sm:col-span-2 px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><input type="number" id="player-number" placeholder="No." class="px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><select id="player-sport-type" onchange="updatePlayerPositionOptions()" class="px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><option value="Sepak Bola">Sepak Bola</option><option value="Futsal">Futsal</option></select><select id="player-position" class="px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"></select></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><input type="date" id="player-dob" required class="px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><input type="text" id="player-nik" required placeholder="NIK/NISN" class="px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"></div><input type="text" id="player-physique" placeholder="Tinggi/Berat" class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><div class="flex items-center gap-3"><img id="player-photo-preview" src="https://placehold.co/80x80/e2e8f0/475569?text=FOTO" class="w-12 h-12 rounded-xl object-cover object-top shrink-0"><input type="file" accept="image/*" onchange="handleImageUpload(this,'player-photo','player-photo-preview')" class="text-xs max-w-full"><input type="hidden" id="player-photo"></div><div class="flex items-center gap-3"><img id="player-doc-preview" src="https://placehold.co/80x80/f1f5f9/64748b?text=DOK" class="w-12 h-12 rounded-xl object-cover shrink-0"><input type="file" accept="image/*" onchange="handleImageUpload(this,'player-doc','player-doc-preview')" class="text-xs max-w-full"><input type="hidden" id="player-doc"></div><div class="flex items-center gap-3"><img id="player-akte-kk-preview" src="https://placehold.co/80x80/fef3c7/92400e?text=AKTE/KK" class="w-12 h-12 rounded-xl object-cover shrink-0"><input type="file" accept="image/*" onchange="handleImageUpload(this,'player-akte-kk','player-akte-kk-preview')" class="text-xs max-w-full"><input type="hidden" id="player-akte-kk"></div><div class="flex justify-end gap-2 pt-3 border-t"><button type="button" onclick="closePlayerModal()" class="px-4 py-2 text-sm">Batal</button><button type="submit" class="px-5 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold">Simpan</button></div></form></div></div>
+    <div id="player-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto"><div class="flex justify-between border-b pb-3 mb-4"><h3 class="font-bold" id="player-modal-title">Tambah Pemain</h3><button type="button" onclick="closePlayerModal()"><i data-lucide="x" class="w-5 h-5"></i></button></div><form id="form-player" class="space-y-3"><input type="hidden" id="player-id"><input type="hidden" id="player-target-acc-key"><select id="player-team-id" required class="w-full px-3.5 py-2.5 bg-emerald-50/50 border rounded-xl text-sm font-semibold"></select><div class="grid grid-cols-1 sm:grid-cols-3 gap-3"><input type="text" id="player-name" required placeholder="Nama" class="sm:col-span-2 px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><input type="number" id="player-number" placeholder="No." class="px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><select id="player-sport-type" onchange="updatePlayerPositionOptions()" class="px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><option value="Sepak Bola">Sepak Bola</option><option value="Futsal">Futsal</option></select><select id="player-position" class="px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"></select></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><input type="date" id="player-dob" required class="px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><input type="text" id="player-nik" required placeholder="NIK/NISN" class="px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"></div><input type="text" id="player-physique" placeholder="Tinggi/Berat" class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><div class="flex items-center gap-3"><img id="player-photo-preview" src="https://placehold.co/80x80/e2e8f0/475569?text=FOTO" class="w-12 h-12 rounded-xl object-cover object-top shrink-0"><div class="text-xs"><span class="font-semibold block">Foto Pemain</span><input type="file" accept="image/*" onchange="handleImageUpload(this,'player-photo','player-photo-preview')" class="text-xs max-w-full"></div><input type="hidden" id="player-photo"></div><div class="flex items-center gap-3"><img id="player-doc-preview" src="https://placehold.co/80x80/f1f5f9/64748b?text=DOK" class="w-12 h-12 rounded-xl object-cover shrink-0"><div class="text-xs"><span class="font-semibold block">Dokumen (KIA/Raport/Ijazah)</span><input type="file" accept="image/*" onchange="handleImageUpload(this,'player-doc','player-doc-preview')" class="text-xs max-w-full"></div><input type="hidden" id="player-doc"></div><div class="flex items-center gap-3"><img id="player-akte-kk-preview" src="https://placehold.co/80x80/fef3c7/92400e?text=AKTE/KK" class="w-12 h-12 rounded-xl object-cover shrink-0"><div class="text-xs"><span class="font-semibold block">KK / Akte Kelahiran</span><input type="file" accept="image/*" onchange="handleImageUpload(this,'player-akte-kk','player-akte-kk-preview')" class="text-xs max-w-full"></div><input type="hidden" id="player-akte-kk"></div><div class="flex justify-end gap-2 pt-3 border-t"><button type="button" onclick="closePlayerModal()" class="px-4 py-2 text-sm">Batal</button><button type="submit" id="btn-save-player" class="px-5 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold">Simpan</button></div></form></div></div>
 
-    <div id="official-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl"><div class="flex justify-between border-b pb-3 mb-4"><h3 class="font-bold" id="official-modal-title">Tambah Official</h3><button type="button" onclick="closeOfficialModal()"><i data-lucide="x" class="w-5 h-5"></i></button></div><form id="form-official" class="space-y-3"><input type="hidden" id="official-id"><input type="hidden" id="official-target-acc-key"><input type="hidden" id="official-target-team-id"><input type="text" id="official-name" required placeholder="Nama" class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><select id="official-role" class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><option value="Pelatih Kepala">Pelatih Kepala</option><option value="Asisten Pelatih">Asisten Pelatih</option><option value="Pelatih Kiper">Pelatih Kiper</option><option value="Manajer Tim">Manajer Tim</option><option value="Medis / Fisioterapis">Medis / Fisioterapis</option><option value="Kitman / Perlengkapan">Kitman / Perlengkapan</option></select><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><input type="text" id="official-license" placeholder="Lisensi/NIK" class="px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><input type="text" id="official-phone" placeholder="No. HP" class="px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"></div><div class="flex items-center gap-3"><img id="official-photo-preview" src="https://placehold.co/80x80/fef3c7/92400e?text=FOTO" class="w-12 h-12 rounded-xl object-cover object-top shrink-0"><input type="file" accept="image/*" onchange="handleImageUpload(this,'official-photo','official-photo-preview')" class="text-xs max-w-full"><input type="hidden" id="official-photo"></div><div class="flex justify-end gap-2 pt-3 border-t"><button type="button" onclick="closeOfficialModal()" class="px-4 py-2 text-sm">Batal</button><button type="submit" class="px-5 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold">Simpan</button></div></form></div></div>
+    <div id="official-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4"><div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl"><div class="flex justify-between border-b pb-3 mb-4"><h3 class="font-bold" id="official-modal-title">Tambah Official</h3><button type="button" onclick="closeOfficialModal()"><i data-lucide="x" class="w-5 h-5"></i></button></div><form id="form-official" class="space-y-3"><input type="hidden" id="official-id"><input type="hidden" id="official-target-acc-key"><input type="hidden" id="official-target-team-id"><select id="official-team-select" class="w-full px-3.5 py-2.5 bg-emerald-50/50 border rounded-xl text-sm font-semibold"></select><input type="text" id="official-name" required placeholder="Nama" class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><select id="official-role" class="w-full px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><option value="Pelatih Kepala">Pelatih Kepala</option><option value="Asisten Pelatih">Asisten Pelatih</option><option value="Pelatih Kiper">Pelatih Kiper</option><option value="Manajer Tim">Manajer Tim</option><option value="Medis / Fisioterapis">Medis / Fisioterapis</option><option value="Kitman / Perlengkapan">Kitman / Perlengkapan</option></select><div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><input type="text" id="official-license" placeholder="Lisensi/NIK" class="px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"><input type="text" id="official-phone" placeholder="No. HP" class="px-3.5 py-2.5 bg-slate-50 border rounded-xl text-sm"></div><div class="flex items-center gap-3"><img id="official-photo-preview" src="https://placehold.co/80x80/fef3c7/92400e?text=FOTO" class="w-12 h-12 rounded-xl object-cover object-top shrink-0"><div class="text-xs"><span class="font-semibold block">Foto Official</span><input type="file" accept="image/*" onchange="handleImageUpload(this,'official-photo','official-photo-preview')" class="text-xs max-w-full"></div><input type="hidden" id="official-photo"></div><div class="flex justify-end gap-2 pt-3 border-t"><button type="button" onclick="closeOfficialModal()" class="px-4 py-2 text-sm">Batal</button><button type="submit" id="btn-save-official" class="px-5 py-2 bg-emerald-600 text-white rounded-xl text-sm font-semibold">Simpan</button></div></form></div></div>
 
     <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {})); }</script>
 
@@ -532,6 +535,23 @@
         function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
         function normalizeTeamName(n) { return String(n || '').trim().toLowerCase().replace(/\s+/g, ' '); }
         function parseAgeNumber(s) { const m = String(s || '').match(/(\d+)/); return m ? Number(m[1]) : 999; }
+        function cleanPayload(obj) {
+            const out = {};
+            Object.entries(obj || {}).forEach(([k, v]) => { out[k] = v === undefined ? '' : v; });
+            return out;
+        }
+        function isCurrentUserSuperAdmin() {
+            const authEmail = normalizeEmail(auth.currentUser?.email);
+            const stateEmail = normalizeEmail(currentUser?.email);
+            return isVerifiedAdmin === true && authEmail === ADMIN_EMAIL && stateEmail === ADMIN_EMAIL;
+        }
+        function assertAdmin(actionLabel = 'Aksi admin') {
+            if (!isCurrentUserSuperAdmin()) {
+                showToast(`${actionLabel} hanya untuk Super Admin.`, 'error');
+                return false;
+            }
+            return true;
+        }
 
         async function readDocFresh(ref) {
             try { return await getDocFromServer(ref); }
@@ -564,7 +584,7 @@
 
         function findTeamLogoByName(name) {
             const norm = normalizeTeamName(name);
-            const pool = isVerifiedAdmin ? adminAllTeamsCache : userTeams;
+            const pool = isCurrentUserSuperAdmin() ? adminAllTeamsCache : userTeams;
             const v = pool.find(t => t.status === 'verified' && normalizeTeamName(t.name) === norm);
             if (v?.logo) return v.logo;
             const a = pool.find(t => normalizeTeamName(t.name) === norm);
@@ -709,14 +729,23 @@
             } finally { btn.disabled = false; }
         });
 
-        window.handleLogout = async () => { unsubs.forEach(fn => fn && fn()); unsubs = []; await signOut(auth); };
+        window.handleLogout = async () => {
+            unsubs.forEach(fn => fn && fn()); unsubs = [];
+            isVerifiedAdmin = false; currentUser = null; activeAccountKey = null;
+            registeredAccounts = []; adminAllTeamsCache = [];
+            await signOut(auth);
+        };
         window.exitWebsite = async () => { if (await showConfirm('Keluar', 'Keluar dari situs web?')) { await handleLogout(); window.location.href = 'about:blank'; } };
 
         onAuthStateChanged(auth, async (user) => {
             if (bypassAuthGuard) return;
             unsubs.forEach(fn => fn && fn()); unsubs = [];
+            isVerifiedAdmin = false;
+            registeredAccounts = [];
+            adminAllTeamsCache = [];
 
             if (!user || !user.email) {
+                currentUser = null; activeAccountKey = null;
                 document.getElementById('app-view').classList.add('hidden');
                 document.getElementById('auth-view').classList.remove('hidden');
                 return;
@@ -759,6 +788,7 @@
             if (isVerifiedAdmin) {
                 subscribeAdminData();
                 await syncAdminAccountsNow(false);
+                await refreshAdminTeamsOverview(false);
                 navigate('admin');
             } else {
                 subscribeTeamData(key);
@@ -771,7 +801,10 @@
         document.getElementById('mobile-menu-btn').addEventListener('click', toggleMobileMenu);
 
         window.navigate = (sec) => {
-            if (sec === 'admin' && !isVerifiedAdmin) return;
+            if (sec === 'admin' && !isCurrentUserSuperAdmin()) {
+                showToast('Akses Panel Admin ditolak.', 'error');
+                sec = 'dashboard';
+            }
             ['dashboard', 'tim', 'pemain', 'klasemen', 'jadwal', 'dsp', 'idcard', 'pengesahan', 'penghargaan', 'admin'].forEach(id => {
                 document.getElementById(`sec-${id}`)?.classList.add('hidden');
                 const n = document.getElementById(`nav-${id}`);
@@ -788,7 +821,7 @@
             if (sec === 'idcard') renderIdCards();
             if (sec === 'pengesahan') renderPengesahan();
             if (sec === 'penghargaan') renderAwardsGrid();
-            if (sec === 'admin' && isVerifiedAdmin) { syncAdminAccountsNow(false); refreshAdminTeamsOverview(); }
+            if (sec === 'admin' && isCurrentUserSuperAdmin()) { syncAdminAccountsNow(false); refreshAdminTeamsOverview(false); }
             if (!document.getElementById('sidebar').classList.contains('-translate-x-full') && window.innerWidth < 768) toggleMobileMenu();
             if (window.lucide) lucide.createIcons();
         };
@@ -808,22 +841,23 @@
                 const cur = userTeams.find(t => t.id === activeTeamId) || userTeams[0];
                 if (cur) fillTeamForm(cur);
                 renderUserTeamsGrid(); populateTeamDropdowns(); updateDashboardUI(); renderPlayers(); renderOfficials(); renderIdCards(); renderPengesahan();
-            }, () => {}));
+            }, err => showToast(`Gagal memuat tim: ${err.code || err.message}`, 'error')));
             unsubs.push(onSnapshot(collection(db, 'artifacts', appId, 'users', accKey, 'players'), s => {
                 playersList = s.docs.map(d => ({ id: d.id, ...d.data(), _ownerAccountKey: accKey }));
                 updateDashboardUI(); renderPlayers(); renderIdCards(); renderPengesahan(); renderDspSelectionLists(); renderDspDocument();
-            }, () => {}));
+            }, err => showToast(`Gagal memuat pemain: ${err.code || err.message}`, 'error')));
             unsubs.push(onSnapshot(collection(db, 'artifacts', appId, 'users', accKey, 'officials'), s => {
                 officialsList = s.docs.map(d => ({ id: d.id, ...d.data(), _ownerAccountKey: accKey }));
                 updateDashboardUI(); renderOfficials(); renderIdCards(); renderPengesahan(); renderDspSelectionLists(); renderDspDocument();
-            }, () => {}));
+            }, err => showToast(`Gagal memuat official: ${err.code || err.message}`, 'error')));
         }
 
         function subscribeAdminData() {
+            if (!isCurrentUserSuperAdmin()) return;
             unsubs.push(onSnapshot(
                 collection(db, 'artifacts', appId, 'public', 'data', 'accounts'),
                 s => {
-                    if (!isVerifiedAdmin) return;
+                    if (!isCurrentUserSuperAdmin()) return;
                     registeredAccounts = s.docs.map(d => ({ id: d.id, ...d.data() }));
                     renderAdminUsers();
                 },
@@ -835,7 +869,7 @@
         }
 
         window.syncAdminAccountsNow = async (toast = false) => {
-            if (!isVerifiedAdmin) return;
+            if (!assertAdmin('Sinkronisasi akun')) return;
             try {
                 const snap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'accounts'));
                 registeredAccounts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -856,7 +890,7 @@
                 })
                 .sort((a, b) => a.name.localeCompare(b.name, 'id') || (parseAgeNumber(a.ageGroup) - parseAgeNumber(b.ageGroup)) || a.ageGroup.localeCompare(b.ageGroup, 'id'));
             populateCompetitionSelects();
-            if (isVerifiedAdmin) { renderAdminCompetitions(); renderAdminGroupedTeams(); }
+            if (isCurrentUserSuperAdmin()) { renderAdminCompetitions(); renderAdminGroupedTeams(); }
         }
 
         function populateCompetitionSelects() {
@@ -867,33 +901,79 @@
         }
 
         function populateTeamDropdowns() {
-            const src = isVerifiedAdmin ? adminAllTeamsCache : userTeams;
+            const src = isCurrentUserSuperAdmin() ? adminAllTeamsCache : userTeams;
             const opts = src.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${escapeHtml(t.category || '-')})</option>`).join('');
             ['filter-player-team', 'idcard-team-select'].forEach(id => { const el = document.getElementById(id); if (!el) return; const prev = el.value; el.innerHTML = '<option value="ALL">Semua Tim</option>' + opts; if (prev && [...el.options].some(o => o.value === prev)) el.value = prev; });
-            ['player-team-id', 'dsp-team-select', 'pengesahan-team-select'].forEach(id => { const el = document.getElementById(id); if (!el) return; const prev = el.value; el.innerHTML = '<option value="">-- Pilih Tim --</option>' + opts; if (prev && [...el.options].some(o => o.value === prev)) el.value = prev; else if (src.length && (id === 'dsp-team-select' || id === 'pengesahan-team-select')) el.value = src[0].id; });
+            ['player-team-id', 'official-team-select', 'dsp-team-select', 'pengesahan-team-select'].forEach(id => { const el = document.getElementById(id); if (!el) return; const prev = el.value; el.innerHTML = '<option value="">-- Pilih Tim --</option>' + opts; if (prev && [...el.options].some(o => o.value === prev)) el.value = prev; else if (src.length && (id === 'dsp-team-select' || id === 'pengesahan-team-select' || id === 'official-team-select')) el.value = src[0].id; });
         }
 
         function fillTeamForm(t) {
-            ['team-id', 'team-name', 'team-alias', 'team-city', 'team-category', 'team-manager', 'team-manager-wa', 'team-address', 'team-logo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = t[id.replace('team-', '') === 'manager-wa' ? 'managerWa' : id.replace('team-', '')] || ''; });
+            document.getElementById('team-id').value = t.id || '';
+            document.getElementById('team-name').value = t.name || '';
+            document.getElementById('team-alias').value = t.alias || '';
+            document.getElementById('team-city').value = t.city || '';
+            document.getElementById('team-category').value = t.category || '';
+            document.getElementById('team-manager').value = t.manager || '';
+            document.getElementById('team-manager-wa').value = t.managerWa || '';
+            document.getElementById('team-address').value = t.address || '';
+            document.getElementById('team-logo').value = t.logo || '';
             if (t.logo) document.getElementById('team-logo-preview').src = t.logo;
         }
-        window.prepareNewTeamForm = () => { document.getElementById('form-team').reset(); document.getElementById('team-id').value = ''; document.getElementById('team-logo').value = ''; document.getElementById('team-logo-preview').src = 'https://placehold.co/80x80/f8fafc/64748b?text=LOGO'; };
+        window.prepareNewTeamForm = () => {
+            document.getElementById('form-team').reset();
+            document.getElementById('team-id').value = '';
+            document.getElementById('team-logo').value = BRAND_LOGO_URL;
+            document.getElementById('team-logo-preview').src = BRAND_LOGO_URL;
+        };
         document.getElementById('form-team').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const logo = document.getElementById('team-logo').value.trim(); if (!logo) { showToast('Logo tim wajib diisi.', 'error'); return; }
-            const payload = { name: document.getElementById('team-name').value.trim(), alias: document.getElementById('team-alias').value.trim(), city: document.getElementById('team-city').value.trim(), category: document.getElementById('team-category').value.trim(), manager: document.getElementById('team-manager').value.trim(), managerWa: document.getElementById('team-manager-wa').value.trim(), address: document.getElementById('team-address').value.trim(), logo, ownerEmail: currentUser.email, ownerAccountKey: activeAccountKey, updatedAt: new Date().toISOString() };
-            const id = document.getElementById('team-id').value;
-            if (id) await updateDoc(doc(db, 'artifacts', appId, 'users', activeAccountKey, 'teams', id), payload);
-            else { payload.status = 'pending'; payload.createdAt = new Date().toISOString(); const r = await addDoc(collection(db, 'artifacts', appId, 'users', activeAccountKey, 'teams'), payload); activeTeamId = r.id; }
-            showToast('Data tim disimpan.', 'success');
+            if (!auth.currentUser || !activeAccountKey) { showToast('Sesi login tidak valid.', 'error'); return; }
+            const btn = document.getElementById('btn-save-team');
+            btn.disabled = true;
+            try {
+                const logo = (document.getElementById('team-logo').value || '').trim() || BRAND_LOGO_URL;
+                const id = document.getElementById('team-id').value;
+                const existingTeam = id ? userTeams.find(t => t.id === id) : null;
+                if (!isCurrentUserSuperAdmin() && existingTeam?.status === 'verified') {
+                    showToast('Tim sudah terverifikasi Admin. Hubungi Admin untuk mengubah data.', 'warning');
+                    return;
+                }
+                const payload = cleanPayload({
+                    name: document.getElementById('team-name').value.trim(),
+                    alias: document.getElementById('team-alias').value.trim(),
+                    city: document.getElementById('team-city').value.trim(),
+                    category: document.getElementById('team-category').value.trim(),
+                    manager: document.getElementById('team-manager').value.trim(),
+                    managerWa: document.getElementById('team-manager-wa').value.trim(),
+                    address: document.getElementById('team-address').value.trim(),
+                    logo,
+                    ownerEmail: normalizeEmail(auth.currentUser.email),
+                    ownerAccountKey: activeAccountKey,
+                    updatedAt: new Date().toISOString()
+                });
+                if (id) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'users', activeAccountKey, 'teams', id), payload);
+                } else {
+                    payload.status = 'pending';
+                    payload.createdAt = new Date().toISOString();
+                    const r = await addDoc(collection(db, 'artifacts', appId, 'users', activeAccountKey, 'teams'), payload);
+                    activeTeamId = r.id;
+                }
+                showToast('Data tim berhasil disimpan.', 'success');
+            } catch (err) {
+                console.error('Save team error:', err);
+                showToast(`Gagal menyimpan tim: ${err.code || err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+            }
         });
         function renderUserTeamsGrid() {
-            const list = isVerifiedAdmin ? adminAllTeamsCache : userTeams;
+            const list = isCurrentUserSuperAdmin() ? adminAllTeamsCache : userTeams;
             document.getElementById('user-teams-count').textContent = list.length;
             document.getElementById('user-teams-grid').innerHTML = list.map(t => `<div onclick="activeTeamId='${escapeHtml(t.id)}';updateDashboardUI();" class="cursor-pointer p-4 rounded-xl border bg-white flex items-center gap-3 hover:border-emerald-300 min-w-0"><img src="${t.logo || BRAND_LOGO_URL}" class="w-11 h-11 object-contain shrink-0"><div class="overflow-hidden min-w-0"><h4 class="font-bold text-sm truncate">${escapeHtml(t.name)}</h4><p class="text-[11px] ${t.status === 'verified' ? 'text-emerald-700 font-bold' : 'text-amber-700 font-semibold'}">${t.status === 'verified' ? 'Terverifikasi' : 'Menunggu Verifikasi'}</p></div></div>`).join('') || '<p class="text-xs text-slate-400">Belum ada tim.</p>';
         }
         function updateDashboardUI() {
-            const src = isVerifiedAdmin ? adminAllTeamsCache : userTeams, cur = src.find(t => t.id === activeTeamId) || src[0];
+            const src = isCurrentUserSuperAdmin() ? adminAllTeamsCache : userTeams, cur = src.find(t => t.id === activeTeamId) || src[0];
             if (cur) {
                 document.getElementById('dash-team-name').textContent = cur.name; document.getElementById('dash-team-category').textContent = cur.category || '-'; document.getElementById('dash-team-city').textContent = cur.city || '-';
                 const st = document.getElementById('dash-team-verify-status');
@@ -902,7 +982,8 @@
                 if (cur.logo) document.getElementById('dash-team-logo').src = cur.logo;
             }
             const total = playersList.length, gk = playersList.filter(p => p.position === 'GK' || p.position === 'Kiper (Futsal)').length, df = playersList.filter(p => p.position === 'DF' || p.position === 'Anchor').length, mf = playersList.filter(p => p.position === 'MF' || p.position === 'Flank').length, fw = playersList.filter(p => p.position === 'FW' || p.position === 'Pivot').length;
-            document.getElementById('stat-total-pemain').textContent = total; document.getElementById('stat-total-official').textContent = officialsList.length; document.getElementById('stat-gk').textContent = gk; document.getElementById('stat-idcard').textContent = total + officialsList.length;
+            const verifiedIdCards = playersList.filter(p => p.verified === true).length + officialsList.filter(o => o.verified === true).length;
+            document.getElementById('stat-total-pemain').textContent = total; document.getElementById('stat-total-official').textContent = officialsList.length; document.getElementById('stat-gk').textContent = gk; document.getElementById('stat-idcard').textContent = verifiedIdCards;
             const pct = (n) => total ? Math.round((n / total) * 100) : 0;
             document.getElementById('pos-gk').textContent = gk; document.getElementById('bar-gk').style.width = `${pct(gk)}%`;
             document.getElementById('pos-df').textContent = df; document.getElementById('bar-df').style.width = `${pct(df)}%`;
@@ -914,10 +995,14 @@
         window.updatePlayerPositionOptions = () => { const sport = document.getElementById('player-sport-type').value; document.getElementById('player-position').innerHTML = (POSITIONS[sport] || POSITIONS['Sepak Bola']).map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join(''); };
         window.openPlayerModal = (pid = null, accKey = null) => {
             const key = accKey || activeAccountKey, p = pid ? playersList.find(x => x.id === pid && (x._ownerAccountKey || activeAccountKey) === key) : null;
+            if (!isCurrentUserSuperAdmin() && p?.verified === true) {
+                showToast('Pemain sudah terverifikasi Admin dan terkunci.', 'warning');
+                return;
+            }
             document.getElementById('player-modal-title').textContent = p ? 'Edit Pemain' : 'Tambah Pemain';
             document.getElementById('player-id').value = p?.id || ''; document.getElementById('player-target-acc-key').value = key;
-            const teams = isVerifiedAdmin ? adminAllTeamsCache.filter(t => t.ownerAccountKey === key) : userTeams;
-            document.getElementById('player-team-id').innerHTML = teams.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
+            const teams = isCurrentUserSuperAdmin() ? adminAllTeamsCache.filter(t => t.ownerAccountKey === key) : userTeams;
+            document.getElementById('player-team-id').innerHTML = '<option value="">-- Pilih Tim --</option>' + teams.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
             document.getElementById('player-team-id').value = p?.teamId || activeTeamId || (teams[0]?.id || '');
             document.getElementById('player-name').value = p?.name || ''; document.getElementById('player-number').value = p?.number || '';
             document.getElementById('player-sport-type').value = p?.sportType || 'Sepak Bola'; updatePlayerPositionOptions();
@@ -932,27 +1017,80 @@
         window.closePlayerModal = () => document.getElementById('player-modal').classList.add('hidden');
         document.getElementById('form-player').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const key = document.getElementById('player-target-acc-key').value || activeAccountKey, id = document.getElementById('player-id').value;
-            const payload = { teamId: document.getElementById('player-team-id').value, name: document.getElementById('player-name').value.trim(), number: document.getElementById('player-number').value.trim(), sportType: document.getElementById('player-sport-type').value, position: document.getElementById('player-position').value, dob: document.getElementById('player-dob').value, nik: document.getElementById('player-nik').value.trim(), physique: document.getElementById('player-physique').value.trim(), photo: document.getElementById('player-photo').value, doc: document.getElementById('player-doc').value, akteKk: document.getElementById('player-akte-kk').value, updatedAt: new Date().toISOString() };
-            if (id) await updateDoc(doc(db, 'artifacts', appId, 'users', key, 'players', id), payload);
-            else { payload.verified = false; payload.createdAt = new Date().toISOString(); await addDoc(collection(db, 'artifacts', appId, 'users', key, 'players'), payload); }
-            closePlayerModal(); showToast('Pemain disimpan.', 'success'); if (isVerifiedAdmin) await refreshAdminTeamsOverview();
+            const key = document.getElementById('player-target-acc-key').value || activeAccountKey;
+            const teamId = document.getElementById('player-team-id').value;
+            if (!key || !teamId) { showToast('Pilih tim terlebih dahulu.', 'warning'); return; }
+            const btn = document.getElementById('btn-save-player');
+            btn.disabled = true;
+            try {
+                const id = document.getElementById('player-id').value;
+                const payload = cleanPayload({
+                    teamId,
+                    name: document.getElementById('player-name').value.trim(),
+                    number: document.getElementById('player-number').value.trim(),
+                    sportType: document.getElementById('player-sport-type').value,
+                    position: document.getElementById('player-position').value,
+                    dob: document.getElementById('player-dob').value,
+                    nik: document.getElementById('player-nik').value.trim(),
+                    physique: document.getElementById('player-physique').value.trim(),
+                    photo: document.getElementById('player-photo').value || '',
+                    doc: document.getElementById('player-doc').value || '',
+                    akteKk: document.getElementById('player-akte-kk').value || '',
+                    updatedAt: new Date().toISOString()
+                });
+                if (id) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'users', key, 'players', id), payload);
+                } else {
+                    payload.verified = false;
+                    payload.createdAt = new Date().toISOString();
+                    await addDoc(collection(db, 'artifacts', appId, 'users', key, 'players'), payload);
+                }
+                closePlayerModal();
+                showToast('Pemain berhasil disimpan.', 'success');
+                if (isCurrentUserSuperAdmin()) await refreshAdminTeamsOverview(false);
+            } catch (err) {
+                console.error('Save player error:', err);
+                showToast(`Gagal menyimpan pemain: ${err.code || err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+            }
         });
-        window.deletePlayer = async (id, accKey) => { if (!await showConfirm('Hapus Pemain', 'Hapus pemain?')) return; await deleteDoc(doc(db, 'artifacts', appId, 'users', accKey || activeAccountKey, 'players', id)); if (isVerifiedAdmin) await refreshAdminTeamsOverview(); };
+        window.deletePlayer = async (id, accKey) => {
+            const key = accKey || activeAccountKey;
+            const p = playersList.find(x => x.id === id && (x._ownerAccountKey || activeAccountKey) === key);
+            if (!isCurrentUserSuperAdmin() && p?.verified === true) { showToast('Pemain sudah terverifikasi Admin.', 'warning'); return; }
+            if (!await showConfirm('Hapus Pemain', 'Hapus pemain?')) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'users', key, 'players', id));
+                showToast('Pemain dihapus.', 'info');
+                if (isCurrentUserSuperAdmin()) await refreshAdminTeamsOverview(false);
+            } catch (err) {
+                showToast(`Gagal menghapus pemain: ${err.code || err.message}`, 'error');
+            }
+        };
         window.renderPlayers = () => {
             const q = String(document.getElementById('search-player')?.value || '').toLowerCase().trim(), teamF = document.getElementById('filter-player-team')?.value || 'ALL', posF = document.getElementById('filter-position')?.value || 'ALL';
-            const teamMap = new Map((isVerifiedAdmin ? adminAllTeamsCache : userTeams).map(t => [t.id, t]));
+            const teamMap = new Map((isCurrentUserSuperAdmin() ? adminAllTeamsCache : userTeams).map(t => [t.id, t]));
             const rows = playersList.filter(p => (teamF === 'ALL' || p.teamId === teamF) && (posF === 'ALL' || p.position === posF) && (!q || `${p.name || ''} ${p.nik || ''} ${p.number || ''}`.toLowerCase().includes(q)));
             const tbody = document.getElementById('table-players'), mobile = document.getElementById('mobile-players-cards');
             if (!rows.length) { if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400">Belum ada pemain.</td></tr>'; if (mobile) mobile.innerHTML = '<p class="text-center text-xs text-slate-400 py-6">Belum ada pemain.</p>'; return; }
-            if (tbody) tbody.innerHTML = rows.map(p => { const t = teamMap.get(p.teamId), k = p._ownerAccountKey || activeAccountKey; return `<tr><td class="py-3 px-4 font-extrabold text-emerald-700">#${escapeHtml(p.number || '-')}</td><td class="py-3 px-4 flex items-center gap-2.5"><img src="${p.photo || 'https://placehold.co/60x60/e2e8f0/475569?text=FOTO'}" onclick="openDocPreviewModal('Foto - ${escapeHtml(p.name)}','${p.photo || ''}')" class="w-9 h-9 rounded-lg object-cover object-top cursor-pointer border"><div><div class="font-bold">${escapeHtml(p.name)}</div><div class="text-[11px] text-slate-500">${escapeHtml(p.nik || '-')}</div></div></td><td class="py-3 px-4 text-xs font-semibold">${escapeHtml(t?.name || '-')}</td><td class="py-3 px-4 text-xs"><span class="px-2 py-0.5 bg-slate-100 rounded font-bold">${escapeHtml(p.position)}</span></td><td class="py-3 px-4 text-xs">${escapeHtml(p.dob || '-')}</td><td class="py-3 px-4 text-xs space-x-1">${p.doc ? `<button type="button" onclick="openDocPreviewModal('Dok','${p.doc}')" class="px-2 py-0.5 bg-blue-50 text-blue-700 rounded">Dok</button>` : ''}${p.akteKk ? `<button type="button" onclick="openDocPreviewModal('KK/Akte','${p.akteKk}')" class="px-2 py-0.5 bg-amber-50 text-amber-700 rounded">KK/Akte</button>` : ''}</td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.verified ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${p.verified ? 'SAH' : 'BELUM SAH'}</span></td><td class="py-3 px-4 text-right space-x-1"><button type="button" onclick="openPlayerModal('${escapeHtml(p.id)}','${escapeHtml(k)}')" class="px-2.5 py-1 bg-slate-100 rounded-lg text-xs font-semibold">Edit</button><button type="button" onclick="deletePlayer('${escapeHtml(p.id)}','${escapeHtml(k)}')" class="px-2.5 py-1 bg-red-50 text-red-700 rounded-lg text-xs font-semibold">Hapus</button></td></tr>`; }).join('');
-            if (mobile) mobile.innerHTML = rows.map(p => `<div class="bg-white p-3.5 rounded-xl border flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><img src="${p.photo || 'https://placehold.co/60x60/e2e8f0/475569?text=FOTO'}" class="w-10 h-10 rounded-lg object-cover object-top shrink-0"><div class="min-w-0"><p class="font-bold text-sm truncate">#${escapeHtml(p.number || '-')} ${escapeHtml(p.name)}</p><p class="text-[11px] text-slate-500 truncate">${escapeHtml(p.position)} • ${escapeHtml(teamMap.get(p.teamId)?.name || '-')}</p></div></div><button type="button" onclick="openPlayerModal('${escapeHtml(p.id)}','${escapeHtml(p._ownerAccountKey || activeAccountKey)}')" class="px-2.5 py-1 bg-slate-100 rounded-lg text-xs font-semibold shrink-0">Edit</button></div>`).join('');
+            if (tbody) tbody.innerHTML = rows.map(p => { const t = teamMap.get(p.teamId), k = p._ownerAccountKey || activeAccountKey, locked = !isCurrentUserSuperAdmin() && p.verified === true; return `<tr><td class="py-3 px-4 font-extrabold text-emerald-700">#${escapeHtml(p.number || '-')}</td><td class="py-3 px-4 flex items-center gap-2.5"><img src="${p.photo || 'https://placehold.co/60x60/e2e8f0/475569?text=FOTO'}" onclick="openDocPreviewModal('Foto - ${escapeHtml(p.name)}','${p.photo || ''}')" class="w-9 h-9 rounded-lg object-cover object-top cursor-pointer border"><div><div class="font-bold">${escapeHtml(p.name)}</div><div class="text-[11px] text-slate-500">${escapeHtml(p.nik || '-')}</div></div></td><td class="py-3 px-4 text-xs font-semibold">${escapeHtml(t?.name || '-')}</td><td class="py-3 px-4 text-xs"><span class="px-2 py-0.5 bg-slate-100 rounded font-bold">${escapeHtml(p.position)}</span></td><td class="py-3 px-4 text-xs">${escapeHtml(p.dob || '-')}</td><td class="py-3 px-4 text-xs space-x-1">${p.doc ? `<button type="button" onclick="openDocPreviewModal('Dok','${p.doc}')" class="px-2 py-0.5 bg-blue-50 text-blue-700 rounded">Dok</button>` : ''}${p.akteKk ? `<button type="button" onclick="openDocPreviewModal('KK/Akte','${p.akteKk}')" class="px-2 py-0.5 bg-amber-50 text-amber-700 rounded">KK/Akte</button>` : ''}</td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.verified ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${p.verified ? 'SAH' : 'BELUM SAH'}</span></td><td class="py-3 px-4 text-right space-x-1">${locked ? '<span class="text-[10px] font-bold text-slate-400">Terkunci</span>' : `<button type="button" onclick="openPlayerModal('${escapeHtml(p.id)}','${escapeHtml(k)}')" class="px-2.5 py-1 bg-slate-100 rounded-lg text-xs font-semibold">Edit</button><button type="button" onclick="deletePlayer('${escapeHtml(p.id)}','${escapeHtml(k)}')" class="px-2.5 py-1 bg-red-50 text-red-700 rounded-lg text-xs font-semibold">Hapus</button>`}</td></tr>`; }).join('');
+            if (mobile) mobile.innerHTML = rows.map(p => { const locked = !isCurrentUserSuperAdmin() && p.verified === true; return `<div class="bg-white p-3.5 rounded-xl border flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><img src="${p.photo || 'https://placehold.co/60x60/e2e8f0/475569?text=FOTO'}" class="w-10 h-10 rounded-lg object-cover object-top shrink-0"><div class="min-w-0"><p class="font-bold text-sm truncate">#${escapeHtml(p.number || '-')} ${escapeHtml(p.name)}</p><p class="text-[11px] text-slate-500 truncate">${escapeHtml(p.position)} • ${escapeHtml(teamMap.get(p.teamId)?.name || '-')}</p></div></div>${locked ? '<span class="text-[10px] font-bold text-slate-400 shrink-0">SAH</span>' : `<button type="button" onclick="openPlayerModal('${escapeHtml(p.id)}','${escapeHtml(p._ownerAccountKey || activeAccountKey)}')" class="px-2.5 py-1 bg-slate-100 rounded-lg text-xs font-semibold shrink-0">Edit</button>`}</div>`; }).join('');
         };
 
         window.openOfficialModal = (oid = null, accKey = null) => {
             const key = accKey || activeAccountKey, o = oid ? officialsList.find(x => x.id === oid && (x._ownerAccountKey || activeAccountKey) === key) : null;
+            if (!isCurrentUserSuperAdmin() && o?.verified === true) {
+                showToast('Official sudah terverifikasi Admin dan terkunci.', 'warning');
+                return;
+            }
+            const teams = isCurrentUserSuperAdmin() ? adminAllTeamsCache.filter(t => t.ownerAccountKey === key) : userTeams;
+            const teamSel = document.getElementById('official-team-select');
+            teamSel.innerHTML = '<option value="">-- Pilih Tim --</option>' + teams.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
+            const chosenTeamId = o?.teamId || activeTeamId || (teams[0]?.id || '');
+            teamSel.value = chosenTeamId;
             document.getElementById('official-modal-title').textContent = o ? 'Edit Official' : 'Tambah Official';
-            document.getElementById('official-id').value = o?.id || ''; document.getElementById('official-target-acc-key').value = key; document.getElementById('official-target-team-id').value = o?.teamId || activeTeamId || '';
+            document.getElementById('official-id').value = o?.id || ''; document.getElementById('official-target-acc-key').value = key; document.getElementById('official-target-team-id').value = chosenTeamId;
             document.getElementById('official-name').value = o?.name || ''; document.getElementById('official-role').value = o?.role || 'Pelatih Kepala';
             document.getElementById('official-license').value = o?.license || ''; document.getElementById('official-phone').value = o?.phone || '';
             document.getElementById('official-photo').value = o?.photo || ''; document.getElementById('official-photo-preview').src = o?.photo || 'https://placehold.co/80x80/fef3c7/92400e?text=FOTO';
@@ -961,37 +1099,76 @@
         window.closeOfficialModal = () => document.getElementById('official-modal').classList.add('hidden');
         document.getElementById('form-official').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const key = document.getElementById('official-target-acc-key').value || activeAccountKey, id = document.getElementById('official-id').value;
-            const payload = { teamId: document.getElementById('official-target-team-id').value || activeTeamId || '', name: document.getElementById('official-name').value.trim(), role: document.getElementById('official-role').value, license: document.getElementById('official-license').value.trim(), phone: document.getElementById('official-phone').value.trim(), photo: document.getElementById('official-photo').value, updatedAt: new Date().toISOString() };
-            if (id) await updateDoc(doc(db, 'artifacts', appId, 'users', key, 'officials', id), payload);
-            else { payload.verified = false; payload.createdAt = new Date().toISOString(); await addDoc(collection(db, 'artifacts', appId, 'users', key, 'officials'), payload); }
-            closeOfficialModal(); showToast('Official disimpan.', 'success'); if (isVerifiedAdmin) await refreshAdminTeamsOverview();
+            const key = document.getElementById('official-target-acc-key').value || activeAccountKey;
+            const teamId = document.getElementById('official-team-select').value || document.getElementById('official-target-team-id').value || activeTeamId || '';
+            if (!key || !teamId) { showToast('Pilih tim terlebih dahulu.', 'warning'); return; }
+            const btn = document.getElementById('btn-save-official');
+            btn.disabled = true;
+            try {
+                const id = document.getElementById('official-id').value;
+                const payload = cleanPayload({
+                    teamId,
+                    name: document.getElementById('official-name').value.trim(),
+                    role: document.getElementById('official-role').value,
+                    license: document.getElementById('official-license').value.trim(),
+                    phone: document.getElementById('official-phone').value.trim(),
+                    photo: document.getElementById('official-photo').value || '',
+                    updatedAt: new Date().toISOString()
+                });
+                if (id) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'users', key, 'officials', id), payload);
+                } else {
+                    payload.verified = false;
+                    payload.createdAt = new Date().toISOString();
+                    await addDoc(collection(db, 'artifacts', appId, 'users', key, 'officials'), payload);
+                }
+                closeOfficialModal();
+                showToast('Official berhasil disimpan.', 'success');
+                if (isCurrentUserSuperAdmin()) await refreshAdminTeamsOverview(false);
+            } catch (err) {
+                console.error('Save official error:', err);
+                showToast(`Gagal menyimpan official: ${err.code || err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+            }
         });
-        window.deleteOfficial = async (id, accKey) => { if (!await showConfirm('Hapus Official', 'Hapus official?')) return; await deleteDoc(doc(db, 'artifacts', appId, 'users', accKey || activeAccountKey, 'officials', id)); if (isVerifiedAdmin) await refreshAdminTeamsOverview(); };
+        window.deleteOfficial = async (id, accKey) => {
+            const key = accKey || activeAccountKey;
+            const o = officialsList.find(x => x.id === id && (x._ownerAccountKey || activeAccountKey) === key);
+            if (!isCurrentUserSuperAdmin() && o?.verified === true) { showToast('Official sudah terverifikasi Admin.', 'warning'); return; }
+            if (!await showConfirm('Hapus Official', 'Hapus official?')) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'users', key, 'officials', id));
+                showToast('Official dihapus.', 'info');
+                if (isCurrentUserSuperAdmin()) await refreshAdminTeamsOverview(false);
+            } catch (err) {
+                showToast(`Gagal menghapus official: ${err.code || err.message}`, 'error');
+            }
+        };
         window.renderOfficials = () => {
             const tbody = document.getElementById('table-officials'), mobile = document.getElementById('mobile-officials-cards');
             if (!officialsList.length) { if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada official.</td></tr>'; if (mobile) mobile.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Belum ada official.</p>'; return; }
-            if (tbody) tbody.innerHTML = officialsList.map(o => `<tr><td class="py-3 px-4 flex items-center gap-2.5"><img src="${o.photo || 'https://placehold.co/60x60/fef3c7/92400e?text=FOTO'}" class="w-9 h-9 rounded-lg object-cover object-top border"><span class="font-bold">${escapeHtml(o.name)}</span></td><td class="py-3 px-4 text-xs">${escapeHtml(o.role)}</td><td class="py-3 px-4 text-xs">${escapeHtml(o.license || '-')}</td><td class="py-3 px-4 text-xs">${escapeHtml(o.phone || '-')}</td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${o.verified ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${o.verified ? 'SAH' : 'BELUM SAH'}</span></td><td class="py-3 px-4 text-right space-x-1"><button type="button" onclick="openOfficialModal('${escapeHtml(o.id)}','${escapeHtml(o._ownerAccountKey || activeAccountKey)}')" class="px-2.5 py-1 bg-slate-100 rounded-lg text-xs font-semibold">Edit</button><button type="button" onclick="deleteOfficial('${escapeHtml(o.id)}','${escapeHtml(o._ownerAccountKey || activeAccountKey)}')" class="px-2.5 py-1 bg-red-50 text-red-700 rounded-lg text-xs font-semibold">Hapus</button></td></tr>`).join('');
-            if (mobile) mobile.innerHTML = officialsList.map(o => `<div class="bg-white p-3 rounded-xl border flex justify-between items-center text-xs gap-2"><div class="min-w-0"><p class="font-bold truncate">${escapeHtml(o.name)}</p><p class="text-slate-500 truncate">${escapeHtml(o.role)}</p></div><button type="button" onclick="openOfficialModal('${escapeHtml(o.id)}','${escapeHtml(o._ownerAccountKey || activeAccountKey)}')" class="px-2.5 py-1 bg-slate-100 rounded-lg font-semibold shrink-0">Edit</button></div>`).join('');
+            if (tbody) tbody.innerHTML = officialsList.map(o => { const locked = !isCurrentUserSuperAdmin() && o.verified === true; return `<tr><td class="py-3 px-4 flex items-center gap-2.5"><img src="${o.photo || 'https://placehold.co/60x60/fef3c7/92400e?text=FOTO'}" class="w-9 h-9 rounded-lg object-cover object-top border"><span class="font-bold">${escapeHtml(o.name)}</span></td><td class="py-3 px-4 text-xs">${escapeHtml(o.role)}</td><td class="py-3 px-4 text-xs">${escapeHtml(o.license || '-')}</td><td class="py-3 px-4 text-xs">${escapeHtml(o.phone || '-')}</td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${o.verified ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${o.verified ? 'SAH' : 'BELUM SAH'}</span></td><td class="py-3 px-4 text-right space-x-1">${locked ? '<span class="text-[10px] font-bold text-slate-400">Terkunci</span>' : `<button type="button" onclick="openOfficialModal('${escapeHtml(o.id)}','${escapeHtml(o._ownerAccountKey || activeAccountKey)}')" class="px-2.5 py-1 bg-slate-100 rounded-lg text-xs font-semibold">Edit</button><button type="button" onclick="deleteOfficial('${escapeHtml(o.id)}','${escapeHtml(o._ownerAccountKey || activeAccountKey)}')" class="px-2.5 py-1 bg-red-50 text-red-700 rounded-lg text-xs font-semibold">Hapus</button>`}</td></tr>`; }).join('');
+            if (mobile) mobile.innerHTML = officialsList.map(o => { const locked = !isCurrentUserSuperAdmin() && o.verified === true; return `<div class="bg-white p-3 rounded-xl border flex justify-between items-center text-xs gap-2"><div class="min-w-0"><p class="font-bold truncate">${escapeHtml(o.name)}</p><p class="text-slate-500 truncate">${escapeHtml(o.role)}</p></div>${locked ? '<span class="text-[10px] font-bold text-slate-400 shrink-0">SAH</span>' : `<button type="button" onclick="openOfficialModal('${escapeHtml(o.id)}','${escapeHtml(o._ownerAccountKey || activeAccountKey)}')" class="px-2.5 py-1 bg-slate-100 rounded-lg font-semibold shrink-0">Edit</button>`}</div>`; }).join('');
         };
 
-        window.importTeamsToCustomInput = () => { const pool = (isVerifiedAdmin ? adminAllTeamsCache : userTeams).filter(t => t.status === 'verified'); const src = pool.length ? pool : (isVerifiedAdmin ? adminAllTeamsCache : userTeams); document.getElementById('auto-custom-teams').value = [...new Set(src.map(t => t.name).filter(Boolean))].join(', '); showToast('Tim terverifikasi diimpor.', 'info'); };
+        window.importTeamsToCustomInput = () => { if (!assertAdmin('Impor tim')) return; const pool = adminAllTeamsCache.filter(t => t.status === 'verified'); const src = pool.length ? pool : adminAllTeamsCache; document.getElementById('auto-custom-teams').value = [...new Set(src.map(t => t.name).filter(Boolean))].join(', '); showToast('Tim diimpor.', 'info'); };
         window.generateStandingsFromCustomTeams = async () => {
-            if (!isVerifiedAdmin) return; const comp = document.getElementById('auto-comp-name').value.trim(), names = [...new Set(document.getElementById('auto-custom-teams').value.split(/[,\n]/).map(s => s.trim()).filter(Boolean))];
+            if (!assertAdmin('Buat klasemen')) return; const comp = document.getElementById('auto-comp-name').value.trim(), names = [...new Set(document.getElementById('auto-custom-teams').value.split(/[,\n]/).map(s => s.trim()).filter(Boolean))];
             if (!comp || names.length < 2) { showToast('Isi kompetisi & minimal 2 tim.', 'warning'); return; }
             const existing = new Set(standingsList.filter(s => s.competition === comp).map(s => normalizeTeamName(s.teamName)));
             await Promise.all(names.filter(n => !existing.has(normalizeTeamName(n))).map(teamName => addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'standings'), { competition: comp, teamName, mp: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0, updatedAt: new Date().toISOString() })));
             document.getElementById('auto-custom-teams').value = ''; showToast('Klasemen dibuat.', 'success');
         };
         document.getElementById('form-standing').addEventListener('submit', async (e) => {
-            e.preventDefault(); if (!isVerifiedAdmin) return;
+            e.preventDefault(); if (!assertAdmin('Simpan klasemen')) return;
             const id = document.getElementById('standing-id').value, w = +document.getElementById('standing-w').value || 0, d = +document.getElementById('standing-d').value || 0, l = +document.getElementById('standing-l').value || 0, gf = +document.getElementById('standing-gf').value || 0, ga = +document.getElementById('standing-ga').value || 0;
             const payload = { competition: document.getElementById('standing-comp').value.trim(), teamName: document.getElementById('standing-team').value.trim(), mp: w + d + l, w, d, l, gf, ga, gd: gf - ga, pts: w * 3 + d, updatedAt: new Date().toISOString() };
             if (id) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'standings', id), payload); else await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'standings'), payload);
             document.getElementById('form-standing').reset(); document.getElementById('standing-id').value = ''; showToast('Klasemen disimpan.', 'success');
         });
-        window.editStandingRow = (id) => { const s = standingsList.find(x => x.id === id); if (!s) return; ['id', 'comp', 'team', 'w', 'd', 'l', 'gf', 'ga'].forEach(k => { const el = document.getElementById(`standing-${k}`); if (el) el.value = s[k === 'comp' ? 'competition' : k === 'team' ? 'teamName' : k] ?? 0; }); };
-        window.deleteStandingRow = async (id) => { if (isVerifiedAdmin) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'standings', id)); };
+        window.editStandingRow = (id) => { if (!assertAdmin('Edit klasemen')) return; const s = standingsList.find(x => x.id === id); if (!s) return; ['id', 'comp', 'team', 'w', 'd', 'l', 'gf', 'ga'].forEach(k => { const el = document.getElementById(`standing-${k}`); if (el) el.value = s[k === 'comp' ? 'competition' : k === 'team' ? 'teamName' : k] ?? 0; }); };
+        window.deleteStandingRow = async (id) => { if (assertAdmin('Hapus klasemen')) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'standings', id)); };
         function syncAutoFixtureCompetitionSelect() {
             const comps = [...new Set(standingsList.map(x => x.competition).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
             const sel = document.getElementById('auto-fixture-comp'), dl = document.getElementById('standings-comp-suggestions');
@@ -1002,12 +1179,13 @@
         window.renderStandings = () => {
             syncAutoFixtureCompetitionSelect();
             const c = document.getElementById('standings-grouped-container'); if (!c) return;
+            const admin = isCurrentUserSuperAdmin();
             const f = document.getElementById('standings-comp-filter')?.value || 'ALL', rows = f === 'ALL' ? standingsList : standingsList.filter(s => s.competition === f);
             if (!rows.length) { c.innerHTML = '<div class="bg-white p-8 rounded-2xl border text-center text-sm text-slate-400">Belum ada data klasemen.</div>'; return; }
             const groups = {}; rows.forEach(s => { const k = s.competition || 'Kompetisi'; (groups[k] = groups[k] || []).push(s); });
             c.innerHTML = Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0], 'id')).map(([comp, list]) => {
                 list.sort((a, b) => (b.pts - a.pts) || (b.gd - a.gd) || (b.gf - a.gf));
-                return `<div class="bg-white rounded-2xl border overflow-hidden shadow-xs"><div class="px-5 py-3 bg-slate-900 text-white flex justify-between"><h3 class="font-extrabold text-sm">${escapeHtml(comp)}</h3><span class="text-xs text-amber-300 font-bold">${list.length} Tim</span></div><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="bg-slate-50 border-b text-slate-500 uppercase"><tr><th class="py-2.5 px-3">Pos</th><th class="py-2.5 px-3">Tim</th><th class="py-2.5 px-2 text-center">Main</th><th class="py-2.5 px-2 text-center">M</th><th class="py-2.5 px-2 text-center">S</th><th class="py-2.5 px-2 text-center">K</th><th class="py-2.5 px-2 text-center">SG</th><th class="py-2.5 px-2 text-center">Poin</th>${isVerifiedAdmin ? '<th class="py-2.5 px-3 text-right">Aksi</th>' : ''}</tr></thead><tbody class="divide-y">${list.map((r, i) => `<tr><td class="py-2.5 px-3 font-extrabold">${i + 1}</td><td class="py-2.5 px-3"><div class="flex items-center gap-2.5"><img src="${findTeamLogoByName(r.teamName)}" class="w-7 h-7 object-contain bg-slate-50 border rounded p-0.5 shrink-0"><span class="font-extrabold whitespace-nowrap">${escapeHtml(r.teamName)}</span></div></td><td class="py-2.5 px-2 text-center">${r.mp || 0}</td><td class="py-2.5 px-2 text-center">${r.w || 0}</td><td class="py-2.5 px-2 text-center">${r.d || 0}</td><td class="py-2.5 px-2 text-center">${r.l || 0}</td><td class="py-2.5 px-2 text-center">${r.gd >= 0 ? `+${r.gd}` : r.gd}</td><td class="py-2.5 px-2 text-center font-black text-emerald-700">${r.pts || 0}</td>${isVerifiedAdmin ? `<td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1"><button type="button" onclick="editStandingRow('${escapeHtml(r.id)}')" class="px-2 py-1 bg-blue-50 text-blue-700 rounded font-semibold">Edit</button><button type="button" onclick="deleteStandingRow('${escapeHtml(r.id)}')" class="px-2 py-1 bg-red-50 text-red-700 rounded font-semibold">Hapus</button></td>` : ''}</tr>`).join('')}</tbody></table></div></div>`;
+                return `<div class="bg-white rounded-2xl border overflow-hidden shadow-xs"><div class="px-5 py-3 bg-slate-900 text-white flex justify-between"><h3 class="font-extrabold text-sm">${escapeHtml(comp)}</h3><span class="text-xs text-amber-300 font-bold">${list.length} Tim</span></div><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="bg-slate-50 border-b text-slate-500 uppercase"><tr><th class="py-2.5 px-3">Pos</th><th class="py-2.5 px-3">Tim</th><th class="py-2.5 px-2 text-center">Main</th><th class="py-2.5 px-2 text-center">M</th><th class="py-2.5 px-2 text-center">S</th><th class="py-2.5 px-2 text-center">K</th><th class="py-2.5 px-2 text-center">SG</th><th class="py-2.5 px-2 text-center">Poin</th>${admin ? '<th class="py-2.5 px-3 text-right">Aksi</th>' : ''}</tr></thead><tbody class="divide-y">${list.map((r, i) => `<tr><td class="py-2.5 px-3 font-extrabold">${i + 1}</td><td class="py-2.5 px-3"><div class="flex items-center gap-2.5"><img src="${findTeamLogoByName(r.teamName)}" class="w-7 h-7 object-contain bg-slate-50 border rounded p-0.5 shrink-0"><span class="font-extrabold whitespace-nowrap">${escapeHtml(r.teamName)}</span></div></td><td class="py-2.5 px-2 text-center">${r.mp || 0}</td><td class="py-2.5 px-2 text-center">${r.w || 0}</td><td class="py-2.5 px-2 text-center">${r.d || 0}</td><td class="py-2.5 px-2 text-center">${r.l || 0}</td><td class="py-2.5 px-2 text-center">${r.gd >= 0 ? `+${r.gd}` : r.gd}</td><td class="py-2.5 px-2 text-center font-black text-emerald-700">${r.pts || 0}</td>${admin ? `<td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1"><button type="button" onclick="editStandingRow('${escapeHtml(r.id)}')" class="px-2 py-1 bg-blue-50 text-blue-700 rounded font-semibold">Edit</button><button type="button" onclick="deleteStandingRow('${escapeHtml(r.id)}')" class="px-2 py-1 bg-red-50 text-red-700 rounded font-semibold">Hapus</button></td>` : ''}</tr>`).join('')}</tbody></table></div></div>`;
             }).join('');
         };
 
@@ -1022,7 +1200,7 @@
             return { mp: sign, w: sign * w, d: sign * d, l: sign * l, gf: sign * gf, ga: sign * ga, gd: sign * (gf - ga), pts: sign * pts };
         }
         window.saveFixtureResult = async (fixtureId) => {
-            if (!isVerifiedAdmin) return;
+            if (!assertAdmin('Simpan skor')) return;
             const fx = fixturesList.find(x => x.id === fixtureId); if (!fx) return;
             const hInp = document.getElementById(`fx-home-${fixtureId}`), aInp = document.getElementById(`fx-away-${fixtureId}`);
             if (!hInp || !aInp || hInp.value === '' || aInp.value === '') { showToast('Isi skor Home dan Away.', 'warning'); return; }
@@ -1051,7 +1229,7 @@
             return res;
         }
         window.generateFixturesFromStandings = async () => {
-            if (!isVerifiedAdmin) return; const comp = document.getElementById('auto-fixture-comp').value; if (!comp) return;
+            if (!assertAdmin('Generate jadwal')) return; const comp = document.getElementById('auto-fixture-comp').value; if (!comp) return;
             const teams = standingsList.filter(s => s.competition === comp).sort((a, b) => (b.pts - a.pts) || (b.gd - a.gd)).map(s => s.teamName);
             const matches = buildRoundRobinMatches(teams, Boolean(document.getElementById('auto-fixture-double')?.checked));
             const prefix = document.getElementById('auto-fixture-venue')?.value.trim() || 'Matchday';
@@ -1059,19 +1237,20 @@
             showToast(`${matches.length} jadwal dibuat.`, 'success');
         };
         document.getElementById('form-fixture').addEventListener('submit', async (e) => {
-            e.preventDefault(); if (!isVerifiedAdmin) return;
+            e.preventDefault(); if (!assertAdmin('Tambah jadwal')) return;
             await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'fixtures'), { competition: document.getElementById('fixture-comp').value.trim(), homeTeam: document.getElementById('fixture-home').value.trim(), awayTeam: document.getElementById('fixture-away').value.trim(), scheduleText: document.getElementById('fixture-schedule').value.trim() || 'Jadwal Resmi', score: 'VS', homeScore: null, awayScore: null, appliedScore: null, updatedAt: new Date().toISOString() });
             document.getElementById('form-fixture').reset();
         });
-        window.deleteFixtureRow = async (id) => { if (isVerifiedAdmin) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fixtures', id)); };
+        window.deleteFixtureRow = async (id) => { if (assertAdmin('Hapus jadwal')) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fixtures', id)); };
         window.renderFixtures = () => {
             const c = document.getElementById('fixtures-grouped-container'); if (!c) return;
+            const admin = isCurrentUserSuperAdmin();
             const f = document.getElementById('fixtures-comp-filter')?.value || 'ALL', rows = f === 'ALL' ? fixturesList : fixturesList.filter(x => x.competition === f);
             if (!rows.length) { c.innerHTML = '<div class="bg-white p-8 rounded-2xl border text-center text-sm text-slate-400">Belum ada jadwal.</div>'; return; }
             const groups = {}; rows.forEach(x => { const k = x.competition || 'Kompetisi'; (groups[k] = groups[k] || []).push(x); });
             c.innerHTML = Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0], 'id')).map(([comp, items]) => `<div class="bg-white rounded-2xl border overflow-hidden shadow-xs"><div class="px-5 py-3 bg-slate-900 text-white flex justify-between"><h3 class="font-extrabold text-sm">${escapeHtml(comp)}</h3><span class="text-xs text-emerald-300 font-bold">${items.length} Laga</span></div><div class="divide-y">${items.map(m => {
                 const hVal = typeof m.homeScore === 'number' ? m.homeScore : '', aVal = typeof m.awayScore === 'number' ? m.awayScore : '';
-                return `<div class="px-4 sm:px-5 py-3.5 grid grid-cols-1 lg:grid-cols-12 items-center gap-3 text-xs"><div class="lg:col-span-3 text-slate-500 font-semibold">${escapeHtml(m.scheduleText || '-')}</div><div class="lg:col-span-6 flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl border min-w-0"><div class="flex items-center gap-2 flex-1 min-w-0"><img src="${findTeamLogoByName(m.homeTeam)}" class="w-7 h-7 object-contain shrink-0"><span class="font-extrabold truncate">${escapeHtml(m.homeTeam)}</span></div><span class="px-2.5 py-1 bg-slate-900 text-amber-300 rounded-lg font-black text-[11px] shrink-0">${escapeHtml(m.score || 'VS')}</span><div class="flex items-center justify-end gap-2 flex-1 min-w-0"><span class="font-extrabold truncate text-right">${escapeHtml(m.awayTeam)}</span><img src="${findTeamLogoByName(m.awayTeam)}" class="w-7 h-7 object-contain shrink-0"></div></div><div class="lg:col-span-3 flex items-center justify-end gap-1.5 flex-wrap">${isVerifiedAdmin ? `<input type="number" min="0" id="fx-home-${escapeHtml(m.id)}" value="${hVal}" placeholder="H" class="w-12 px-1.5 py-1 border rounded-lg text-center font-bold bg-white"><span class="font-bold">-</span><input type="number" min="0" id="fx-away-${escapeHtml(m.id)}" value="${aVal}" placeholder="A" class="w-12 px-1.5 py-1 border rounded-lg text-center font-bold bg-white"><button type="button" onclick="saveFixtureResult('${escapeHtml(m.id)}')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg font-semibold">Simpan Skor</button><button type="button" onclick="deleteFixtureRow('${escapeHtml(m.id)}')" class="px-2.5 py-1 bg-red-50 text-red-700 rounded-lg font-semibold">Hapus</button>` : ''}</div></div>`;
+                return `<div class="px-4 sm:px-5 py-3.5 grid grid-cols-1 lg:grid-cols-12 items-center gap-3 text-xs"><div class="lg:col-span-3 text-slate-500 font-semibold">${escapeHtml(m.scheduleText || '-')}</div><div class="lg:col-span-6 flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl border min-w-0"><div class="flex items-center gap-2 flex-1 min-w-0"><img src="${findTeamLogoByName(m.homeTeam)}" class="w-7 h-7 object-contain shrink-0"><span class="font-extrabold truncate">${escapeHtml(m.homeTeam)}</span></div><span class="px-2.5 py-1 bg-slate-900 text-amber-300 rounded-lg font-black text-[11px] shrink-0">${escapeHtml(m.score || 'VS')}</span><div class="flex items-center justify-end gap-2 flex-1 min-w-0"><span class="font-extrabold truncate text-right">${escapeHtml(m.awayTeam)}</span><img src="${findTeamLogoByName(m.awayTeam)}" class="w-7 h-7 object-contain shrink-0"></div></div><div class="lg:col-span-3 flex items-center justify-end gap-1.5 flex-wrap">${admin ? `<input type="number" min="0" id="fx-home-${escapeHtml(m.id)}" value="${hVal}" placeholder="H" class="w-12 px-1.5 py-1 border rounded-lg text-center font-bold bg-white"><span class="font-bold">-</span><input type="number" min="0" id="fx-away-${escapeHtml(m.id)}" value="${aVal}" placeholder="A" class="w-12 px-1.5 py-1 border rounded-lg text-center font-bold bg-white"><button type="button" onclick="saveFixtureResult('${escapeHtml(m.id)}')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg font-semibold">Simpan Skor</button><button type="button" onclick="deleteFixtureRow('${escapeHtml(m.id)}')" class="px-2.5 py-1 bg-red-50 text-red-700 rounded-lg font-semibold">Hapus</button>` : ''}</div></div>`;
             }).join('')}</div></div>`).join('');
         };
 
@@ -1087,7 +1266,7 @@
         window.toggleDspPlayer = (teamId, pid, role) => { const sel = dspSelectionByTeam[teamId] || { inti: [], cadangan: [], officials: [] }; sel.inti = sel.inti.filter(x => x !== pid); sel.cadangan = sel.cadangan.filter(x => x !== pid); sel[role].push(pid); dspSelectionByTeam[teamId] = sel; renderDspSelectionLists(); renderDspDocument(); };
         window.toggleDspOfficial = (teamId, oid) => { const sel = dspSelectionByTeam[teamId] || { inti: [], cadangan: [], officials: [] }; sel.officials = sel.officials.includes(oid) ? sel.officials.filter(x => x !== oid) : [...sel.officials, oid]; dspSelectionByTeam[teamId] = sel; renderDspSelectionLists(); renderDspDocument(); };
         window.renderDspDocument = () => {
-            const teamId = document.getElementById('dsp-team-select')?.value, pool = isVerifiedAdmin ? adminAllTeamsCache : userTeams, team = pool.find(t => t.id === teamId), sel = dspSelectionByTeam[teamId] || { inti: [], cadangan: [], officials: [] };
+            const teamId = document.getElementById('dsp-team-select')?.value, pool = isCurrentUserSuperAdmin() ? adminAllTeamsCache : userTeams, team = pool.find(t => t.id === teamId), sel = dspSelectionByTeam[teamId] || { inti: [], cadangan: [], officials: [] };
             document.getElementById('dsp-doc-logo').src = team?.logo || BRAND_LOGO_URL; document.getElementById('dsp-doc-team-name').textContent = team?.name || 'NAMA TIM'; document.getElementById('dsp-doc-category').textContent = team?.category || 'KOMPETISI';
             document.getElementById('dsp-doc-match').textContent = `${team?.name || '-'} vs ${document.getElementById('dsp-opponent')?.value || '-'}`; document.getElementById('dsp-doc-datetime').textContent = document.getElementById('dsp-datetime')?.value || '-'; document.getElementById('dsp-doc-venue').textContent = document.getElementById('dsp-venue-jersey')?.value || '-'; document.getElementById('dsp-doc-manager').textContent = team?.manager || '-'; document.getElementById('dsp-doc-sign-team').textContent = `( ${team?.manager || '...........................'} )`;
             const inti = playersList.filter(p => sel.inti.includes(p.id)), cad = playersList.filter(p => sel.cadangan.includes(p.id)), offs = officialsList.filter(o => sel.officials.includes(o.id));
@@ -1098,17 +1277,25 @@
 
         window.renderIdCards = () => {
             const box = document.getElementById('idcard-print-container'); if (!box) return;
-            const teamId = document.getElementById('idcard-team-select')?.value || 'ALL', typeF = document.getElementById('idcard-filter')?.value || 'ALL', teamMap = new Map((isVerifiedAdmin ? adminAllTeamsCache : userTeams).map(t => [t.id, t]));
+            const teamId = document.getElementById('idcard-team-select')?.value || 'ALL', typeF = document.getElementById('idcard-filter')?.value || 'ALL', teamMap = new Map((isCurrentUserSuperAdmin() ? adminAllTeamsCache : userTeams).map(t => [t.id, t]));
             const cards = [];
-            if (typeF !== 'OFFICIAL') playersList.filter(p => teamId === 'ALL' || p.teamId === teamId).forEach(p => cards.push({ kind: 'PEMAIN', name: p.name, sub: `${p.position} • #${p.number || '-'}`, photo: p.photo, verified: p.verified, team: teamMap.get(p.teamId) }));
-            if (typeF !== 'PEMAIN') officialsList.filter(o => teamId === 'ALL' || o.teamId === teamId).forEach(o => cards.push({ kind: 'OFFICIAL', name: o.name, sub: o.role, photo: o.photo, verified: o.verified, team: teamMap.get(o.teamId) }));
-            if (!cards.length) { box.innerHTML = '<div class="w-full bg-white p-8 rounded-2xl border text-center text-sm text-slate-400">Belum ada data ID Card.</div>'; return; }
-            box.innerHTML = cards.map(c => `<div style="width:72mm;height:110mm;" class="bg-white rounded-2xl border shadow-md overflow-hidden flex flex-col justify-between shrink-0"><div class="bg-gradient-to-r from-slate-900 via-slate-800 to-amber-900 text-white px-3 py-2 flex items-center justify-between gap-1.5"><div class="flex items-center gap-1.5 shrink-0"><img src="${BRAND_LOGO_URL}" alt="FANTASISTA EVENT" class="w-7 h-7 object-contain bg-white/95 rounded-lg p-0.5"><img src="${c.team?.logo || BRAND_LOGO_URL}" alt="Logo Tim" class="w-7 h-7 object-contain bg-white/10 rounded-lg p-0.5"></div><div class="text-right min-w-0"><p class="text-[8px] font-bold text-amber-300 uppercase truncate">FANTASISTA EVENT</p><p class="text-[10px] font-extrabold uppercase">${escapeHtml(c.kind)}</p></div></div><div class="p-3 flex flex-col items-center text-center flex-1 justify-center"><img src="${c.photo || 'https://placehold.co/120x150/e2e8f0/475569?text=FOTO'}" class="w-24 h-28 rounded-xl object-cover object-top border-2 border-amber-400 mb-2"><h4 class="font-extrabold text-sm">${escapeHtml(c.name)}</h4><p class="text-[11px] font-semibold text-emerald-700">${escapeHtml(c.sub)}</p><p class="text-[10px] font-bold text-slate-600 mt-1">${escapeHtml(c.team?.name || '-')}</p><p class="text-[9px] text-slate-400">${escapeHtml(c.team?.category || '-')}</p></div><div class="px-3 py-2 text-center text-[10px] font-black uppercase ${c.verified ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'}">${c.verified ? 'TERVERIFIKASI SAH' : 'BELUM TERVERIFIKASI'}</div></div>`).join('');
+            if (typeF !== 'OFFICIAL') {
+                playersList
+                    .filter(p => p.verified === true && (teamId === 'ALL' || p.teamId === teamId))
+                    .forEach(p => cards.push({ kind: 'PEMAIN', name: p.name, sub: `${p.position} • #${p.number || '-'}`, photo: p.photo, verified: true, team: teamMap.get(p.teamId) }));
+            }
+            if (typeF !== 'PEMAIN') {
+                officialsList
+                    .filter(o => o.verified === true && (teamId === 'ALL' || o.teamId === teamId))
+                    .forEach(o => cards.push({ kind: 'OFFICIAL', name: o.name, sub: o.role, photo: o.photo, verified: true, team: teamMap.get(o.teamId) }));
+            }
+            if (!cards.length) { box.innerHTML = '<div class="w-full bg-white p-8 rounded-2xl border text-center text-sm text-slate-400">Belum ada ID Card terverifikasi. Pemain yang belum diverifikasi Admin tidak ditampilkan.</div>'; return; }
+            box.innerHTML = cards.map(c => `<div style="width:72mm;height:110mm;" class="bg-white rounded-2xl border shadow-md overflow-hidden flex flex-col justify-between shrink-0"><div class="bg-gradient-to-r from-slate-900 via-slate-800 to-amber-900 text-white px-3 py-2 flex items-center justify-between gap-1.5"><div class="flex items-center gap-1.5 shrink-0"><img src="${BRAND_LOGO_URL}" alt="FANTASISTA EVENT" class="w-7 h-7 object-contain bg-white/95 rounded-lg p-0.5"><img src="${c.team?.logo || BRAND_LOGO_URL}" alt="Logo Tim" class="w-7 h-7 object-contain bg-white/10 rounded-lg p-0.5"></div><div class="text-right min-w-0"><p class="text-[8px] font-bold text-amber-300 uppercase truncate">FANTASISTA EVENT</p><p class="text-[10px] font-extrabold uppercase">${escapeHtml(c.kind)}</p></div></div><div class="p-3 flex flex-col items-center text-center flex-1 justify-center"><img src="${c.photo || 'https://placehold.co/120x150/e2e8f0/475569?text=FOTO'}" class="w-24 h-28 rounded-xl object-cover object-top border-2 border-amber-400 mb-2"><h4 class="font-extrabold text-sm">${escapeHtml(c.name)}</h4><p class="text-[11px] font-semibold text-emerald-700">${escapeHtml(c.sub)}</p><p class="text-[10px] font-bold text-slate-600 mt-1">${escapeHtml(c.team?.name || '-')}</p><p class="text-[9px] text-slate-400">${escapeHtml(c.team?.category || '-')}</p></div><div class="px-3 py-2 text-center text-[10px] font-black uppercase bg-emerald-600 text-white">TERVERIFIKASI SAH</div></div>`).join('');
         };
 
-        window.updateTournamentTitle = () => { const manual = document.getElementById('tournament-name-input')?.value.trim(), team = (isVerifiedAdmin ? adminAllTeamsCache : userTeams).find(t => t.id === document.getElementById('pengesahan-team-select')?.value); document.getElementById('doc-tournament-title').textContent = manual || (team?.category ? `FORMULIR PENGESAHAN TIM - ${team.category}` : 'FORMULIR PENGESAHAN TIM'); };
+        window.updateTournamentTitle = () => { const manual = document.getElementById('tournament-name-input')?.value.trim(), team = (isCurrentUserSuperAdmin() ? adminAllTeamsCache : userTeams).find(t => t.id === document.getElementById('pengesahan-team-select')?.value); document.getElementById('doc-tournament-title').textContent = manual || (team?.category ? `FORMULIR PENGESAHAN TIM - ${team.category}` : 'FORMULIR PENGESAHAN TIM'); };
         window.renderPengesahan = () => {
-            const pool = isVerifiedAdmin ? adminAllTeamsCache : userTeams, team = pool.find(t => t.id === document.getElementById('pengesahan-team-select')?.value) || pool[0]; if (!team) return;
+            const pool = isCurrentUserSuperAdmin() ? adminAllTeamsCache : userTeams, team = pool.find(t => t.id === document.getElementById('pengesahan-team-select')?.value) || pool[0]; if (!team) return;
             updateTournamentTitle();
             document.getElementById('doc-team-logo').src = team.logo || BRAND_LOGO_URL; document.getElementById('doc-team-name').textContent = team.name || '-'; document.getElementById('doc-team-address').textContent = team.address || team.city || '-'; document.getElementById('doc-team-category').textContent = team.category || '-';
             document.getElementById('doc-info-name').textContent = team.name || '-'; document.getElementById('doc-info-city').textContent = team.city || '-'; document.getElementById('doc-info-manager').textContent = team.manager || '-'; document.getElementById('doc-info-category').textContent = team.category || '-'; document.getElementById('doc-sign-manager').textContent = `( ${team.manager || '...........................'} )`;
@@ -1117,17 +1304,18 @@
             document.getElementById('doc-table-players').innerHTML = pls.map((p, i) => `<tr class="${p.verified ? '' : 'text-red-600 font-semibold'}"><td class="border p-1.5 text-center">${i + 1}</td><td class="border p-1.5 text-center">${escapeHtml(p.number || '-')}</td><td class="border p-1.5">${escapeHtml(p.name)}</td><td class="border p-1.5 text-center">${escapeHtml(p.position)}</td><td class="border p-1.5 text-center">${escapeHtml(p.dob || '-')}</td><td class="border p-1.5 text-center">${escapeHtml(p.nik || '-')}</td><td class="border p-1.5 text-center">${p.verified ? 'SAH' : 'BELUM SAH'}</td></tr>`).join('') || '<tr><td colspan="7" class="border p-2 text-center text-slate-400">Belum ada pemain.</td></tr>';
         };
         window.openAdminEditActivePengesahanTeam = () => {
-            if (!isVerifiedAdmin) return; const t = adminAllTeamsCache.find(x => x.id === document.getElementById('pengesahan-team-select')?.value); if (!t) return;
+            if (!assertAdmin('Edit tim')) return; const t = adminAllTeamsCache.find(x => x.id === document.getElementById('pengesahan-team-select')?.value); if (!t) return;
             document.getElementById('admin-edit-team-acc-key').value = t.ownerAccountKey; document.getElementById('admin-edit-team-id').value = t.id; document.getElementById('admin-edit-team-name').value = t.name || ''; document.getElementById('admin-edit-team-alias').value = t.alias || ''; document.getElementById('admin-edit-team-category').value = t.category || ''; document.getElementById('admin-edit-team-city').value = t.city || ''; document.getElementById('admin-edit-team-manager').value = t.manager || ''; document.getElementById('admin-edit-team-manager-wa').value = t.managerWa || ''; document.getElementById('admin-edit-team-address').value = t.address || '';
             document.getElementById('admin-edit-team-modal').classList.remove('hidden');
         };
         document.getElementById('form-admin-edit-team').addEventListener('submit', async (e) => {
-            e.preventDefault(); if (!isVerifiedAdmin) return;
+            e.preventDefault(); if (!assertAdmin('Edit tim')) return;
             await updateDoc(doc(db, 'artifacts', appId, 'users', document.getElementById('admin-edit-team-acc-key').value, 'teams', document.getElementById('admin-edit-team-id').value), { name: document.getElementById('admin-edit-team-name').value.trim(), alias: document.getElementById('admin-edit-team-alias').value.trim(), category: document.getElementById('admin-edit-team-category').value.trim(), city: document.getElementById('admin-edit-team-city').value.trim(), manager: document.getElementById('admin-edit-team-manager').value.trim(), managerWa: document.getElementById('admin-edit-team-manager-wa').value.trim(), address: document.getElementById('admin-edit-team-address').value.trim(), updatedAt: new Date().toISOString() });
-            closeAdminEditTeamModal(); showToast('Data tim diperbarui.', 'success'); await refreshAdminTeamsOverview(); renderPengesahan();
+            closeAdminEditTeamModal(); showToast('Data tim diperbarui.', 'success'); await refreshAdminTeamsOverview(false); renderPengesahan();
         });
 
         function renderAdminUsers() {
+            if (!isCurrentUserSuperAdmin()) return;
             const byEmail = new Map();
             registeredAccounts.forEach((acc, idx) => {
                 const em = normalizeEmail(acc.email);
@@ -1187,6 +1375,7 @@
         }
 
         window.setAccountApproval = async (email, uid, status) => {
+            if (!assertAdmin('Ubah izin akun')) return;
             const approved = status === 'approved';
             const norm = normalizeEmail(email);
             const emailKey = generateAccountKey(norm);
@@ -1208,6 +1397,7 @@
         };
 
         window.deleteAccountDoc = async (id) => {
+            if (!assertAdmin('Hapus akun')) return;
             if (!await showConfirm('Hapus Akun', 'Hapus dokumen akun ini?')) return;
             await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', id));
             await syncAdminAccountsNow(false);
@@ -1215,6 +1405,7 @@
         };
 
         window.openAddCompetitionModal = (compId = null) => {
+            if (!assertAdmin('Kelola kompetisi')) return;
             const c = compId ? competitionsList.find(x => x.id === compId) : null;
             document.getElementById('comp-modal-title').textContent = c ? 'Edit Kompetisi & Logo Event' : 'Tambah Kompetisi';
             document.getElementById('comp-edit-id').value = c?.id || ''; document.getElementById('comp-edit-source').value = c?._source || 'competitions';
@@ -1224,32 +1415,35 @@
         };
         window.closeAddCompetitionModal = () => document.getElementById('admin-add-comp-modal').classList.add('hidden');
         document.getElementById('form-admin-add-comp').addEventListener('submit', async (e) => {
-            e.preventDefault(); if (!isVerifiedAdmin) return;
+            e.preventDefault(); if (!assertAdmin('Simpan kompetisi')) return;
             const id = document.getElementById('comp-edit-id').value, src = document.getElementById('comp-edit-source').value || 'competitions';
             const payload = { name: document.getElementById('comp-name').value.trim(), ageGroup: document.getElementById('comp-age-group').value.trim(), notes: document.getElementById('comp-notes').value.trim(), logo: document.getElementById('comp-logo').value || '', updatedAt: new Date().toISOString() };
             if (id) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', src, id), payload); else { payload.createdAt = new Date().toISOString(); await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'competitions'), payload); }
             closeAddCompetitionModal(); showToast('Kompetisi disimpan.', 'success');
         });
-        window.deleteCompetitionItem = async (src, id) => { if (isVerifiedAdmin && await showConfirm('Hapus Kompetisi', 'Hapus?')) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', src || 'competitions', id)); };
+        window.deleteCompetitionItem = async (src, id) => { if (assertAdmin('Hapus kompetisi') && await showConfirm('Hapus Kompetisi', 'Hapus?')) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', src || 'competitions', id)); };
         function renderAdminCompetitions() {
+            if (!isCurrentUserSuperAdmin()) return;
             const c = document.getElementById('admin-competitions-grouped-container'); if (!c) return;
             const groups = {}; competitionsList.forEach(item => { const k = item.name.split(/\s+/)[0].toUpperCase(); (groups[k] = groups[k] || []).push(item); });
             c.innerHTML = Object.entries(groups).map(([grp, items]) => `<div class="border rounded-xl p-3 bg-slate-50/50"><div class="text-[11px] font-extrabold text-slate-500 uppercase mb-2">${escapeHtml(grp)}</div><div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${items.map(item => `<div class="bg-white p-3 rounded-xl border flex items-center justify-between gap-3 text-xs"><div class="flex items-center gap-3 overflow-hidden"><img src="${item.logo || BRAND_LOGO_URL}" class="w-10 h-10 object-contain rounded-lg border p-0.5 shrink-0"><div class="overflow-hidden"><p class="font-bold truncate">${escapeHtml(item.name)} <span class="text-emerald-700">(${escapeHtml(item.ageGroup)})</span></p><p class="text-[11px] text-slate-500 truncate">${escapeHtml(item.notes || '-')}</p></div></div><div class="flex gap-1.5 shrink-0"><button type="button" onclick="openAddCompetitionModal('${escapeHtml(item.id)}')" class="px-2.5 py-1 bg-amber-50 text-amber-800 rounded-lg font-semibold">Edit</button><button type="button" onclick="deleteCompetitionItem('${escapeHtml(item._source || 'competitions')}','${escapeHtml(item.id)}')" class="px-2.5 py-1 bg-red-50 text-red-700 rounded-lg font-semibold">Hapus</button></div></div>`).join('')}</div></div>`).join('') || '<p class="text-xs text-slate-400">Belum ada kompetisi.</p>';
         }
 
         window.refreshAdminTeamsOverview = async (toast = false) => {
-            if (!isVerifiedAdmin || isAdminTeamsFetching) return; isAdminTeamsFetching = true;
+            if (!assertAdmin('Sinkronisasi tim') || isAdminTeamsFetching) return; isAdminTeamsFetching = true;
             try {
                 const accSnap = await getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'accounts'));
                 registeredAccounts = accSnap.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderAdminUsers();
-                const keys = [...new Set([...accSnap.docs.map(d => d.id), ...registeredAccounts.map(a => a.id), activeAccountKey].filter(Boolean))];
+                const keys = [...new Set([...accSnap.docs.map(d => d.id), ...registeredAccounts.map(a => a.id), ...registeredAccounts.map(a => a.email ? generateAccountKey(a.email) : null), activeAccountKey].filter(Boolean))];
                 const teams = [], pls = [], offs = [];
                 await Promise.all(keys.map(async (k) => {
-                    const [tS, pS, oS] = await Promise.all([getDocs(collection(db, 'artifacts', appId, 'users', k, 'teams')), getDocs(collection(db, 'artifacts', appId, 'users', k, 'players')), getDocs(collection(db, 'artifacts', appId, 'users', k, 'officials'))]);
-                    const pList = pS.docs.map(d => ({ id: d.id, ...d.data(), _ownerAccountKey: k })), oList = oS.docs.map(d => ({ id: d.id, ...d.data(), _ownerAccountKey: k }));
-                    pls.push(...pList); offs.push(...oList);
-                    tS.docs.forEach(d => teams.push({ id: d.id, ...d.data(), ownerAccountKey: k, players: pList.filter(p => p.teamId === d.id), officials: oList.filter(o => o.teamId === d.id), playerCount: pList.filter(p => p.teamId === d.id).length, officialCount: oList.filter(o => o.teamId === d.id).length }));
+                    try {
+                        const [tS, pS, oS] = await Promise.all([getDocs(collection(db, 'artifacts', appId, 'users', k, 'teams')), getDocs(collection(db, 'artifacts', appId, 'users', k, 'players')), getDocs(collection(db, 'artifacts', appId, 'users', k, 'officials'))]);
+                        const pList = pS.docs.map(d => ({ id: d.id, ...d.data(), _ownerAccountKey: k })), oList = oS.docs.map(d => ({ id: d.id, ...d.data(), _ownerAccountKey: k }));
+                        pls.push(...pList); offs.push(...oList);
+                        tS.docs.forEach(d => teams.push({ id: d.id, ...d.data(), ownerAccountKey: k, players: pList.filter(p => p.teamId === d.id), officials: oList.filter(o => o.teamId === d.id), playerCount: pList.filter(p => p.teamId === d.id).length, officialCount: oList.filter(o => o.teamId === d.id).length }));
+                    } catch (_) {}
                 }));
                 adminAllTeamsCache = teams; playersList = pls; officialsList = offs;
                 populateCompetitionSelects(); populateTeamDropdowns(); renderUserTeamsGrid(); updateDashboardUI(); renderAdminGroupedTeams(); renderPlayers(); renderOfficials(); renderStandings(); renderFixtures(); renderIdCards(); renderPengesahan(); renderAwardsGrid();
@@ -1258,6 +1452,7 @@
         };
 
         function renderAdminGroupedTeams() {
+            if (!isCurrentUserSuperAdmin()) return;
             const c = document.getElementById('admin-teams-grouped-container'); if (!c) return;
             const f = document.getElementById('admin-filter-team-comp')?.value || 'ALL', list = f === 'ALL' ? adminAllTeamsCache : adminAllTeamsCache.filter(t => String(t.category || '').trim() === f);
             if (!list.length) { c.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Tidak ada tim pada filter ini.</p>'; return; }
@@ -1266,39 +1461,39 @@
         }
 
         window.openAdminTeamDetailModal = (accKey, teamId) => {
-            if (!isVerifiedAdmin) return; const team = adminAllTeamsCache.find(t => t.ownerAccountKey === accKey && t.id === teamId); if (!team) return;
+            if (!assertAdmin('Verifikasi tim')) return; const team = adminAllTeamsCache.find(t => t.ownerAccountKey === accKey && t.id === teamId); if (!team) return;
             activeAdminInspectTeam = team;
             document.getElementById('modal-team-logo').src = team.logo || BRAND_LOGO_URL; document.getElementById('modal-team-name').textContent = team.name; document.getElementById('modal-team-subtitle').textContent = `${team.category || '-'} • ${team.city || '-'}`; document.getElementById('modal-team-manager').textContent = team.manager || '-'; document.getElementById('modal-team-owner-email').textContent = team.ownerEmail || accKey; document.getElementById('modal-team-category').textContent = team.category || '-'; document.getElementById('modal-team-address').textContent = team.address || team.city || '-';
             const isV = team.status === 'verified', badge = document.getElementById('modal-team-status-badge');
             badge.textContent = isV ? 'Terverifikasi' : 'Menunggu Persetujuan'; badge.className = `px-2.5 py-0.5 rounded-full font-bold ${isV ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}`;
             document.getElementById('modal-team-admin-controls').innerHTML = `<button type="button" onclick="openAdminPdfViewer('${escapeHtml(accKey)}','${escapeHtml(teamId)}','idcard')" class="px-3 py-1.5 bg-slate-900 text-white rounded-lg font-semibold">PDF ID Card</button><button type="button" onclick="openAdminPdfViewer('${escapeHtml(accKey)}','${escapeHtml(teamId)}','pengesahan')" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-semibold">PDF Pengesahan</button><button type="button" onclick="verifyTeamStatus('${escapeHtml(accKey)}','${escapeHtml(teamId)}','${isV ? 'pending' : 'verified'}')" class="px-3 py-1.5 ${isV ? 'bg-amber-100 text-amber-900' : 'bg-emerald-700 text-white'} rounded-lg font-bold">${isV ? 'Batalkan' : '✓ Setujui Tim'}</button>`;
-            const docBtn = (l, s, t) => s ? `<button type="button" onclick="openDocPreviewModal('${escapeHtml(t)}','${s}')" class="px-2 py-0.5 bg-blue-50 text-blue-700 rounded text-[11px] font-semibold">${l}</button>` : '<span class="text-slate-300">-</span>';
+            const docBtn = (l, s, t) => s ? `<button type="button" onclick="openDocPreviewModal('${escapeHtml(t)}','${s}')" class="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded text-[11px] font-semibold"><img src="${s}" class="w-4 h-4 object-cover rounded">${l}</button>` : '<span class="text-slate-300">-</span>';
             const offs = team.officials || []; document.getElementById('modal-team-official-count').textContent = offs.length;
-            document.getElementById('modal-team-officials-body').innerHTML = offs.map(o => `<tr><td class="py-2 px-3 flex items-center gap-2"><img src="${o.photo || BRAND_LOGO_URL}" class="w-9 h-9 rounded-lg object-cover object-top border"><span class="font-bold">${escapeHtml(o.name)}</span></td><td class="py-2 px-3">${escapeHtml(o.role)}</td><td class="py-2 px-3">${docBtn('Foto', o.photo, o.name)}</td><td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${o.verified ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${o.verified ? 'SAH' : 'PENDING'}</span></td><td class="py-2 px-3 text-right"><button type="button" onclick="toggleMemberVerify('${escapeHtml(accKey)}','officials','${escapeHtml(o.id)}',${!o.verified})" class="px-2.5 py-1 rounded-lg font-bold ${o.verified ? 'bg-amber-50 text-amber-800' : 'bg-emerald-600 text-white'}">${o.verified ? 'Batal' : '✓ SAH'}</button></td></tr>`).join('') || '<tr><td colspan="5" class="py-4 text-center text-slate-400">Belum ada official.</td></tr>';
+            document.getElementById('modal-team-officials-body').innerHTML = offs.map(o => `<tr><td class="py-2 px-3 flex items-center gap-2"><img src="${o.photo || BRAND_LOGO_URL}" onclick="openDocPreviewModal('Foto Official - ${escapeHtml(o.name)}','${o.photo || ''}')" class="w-10 h-10 rounded-lg object-cover object-top border cursor-pointer"><span class="font-bold">${escapeHtml(o.name)}</span></td><td class="py-2 px-3">${escapeHtml(o.role)}</td><td class="py-2 px-3 space-y-1">${docBtn('Foto', o.photo, `Foto - ${o.name}`)}<div class="text-[10px] text-slate-500">Lisensi: ${escapeHtml(o.license || '-')}</div></td><td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${o.verified ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${o.verified ? 'SAH' : 'PENDING'}</span></td><td class="py-2 px-3 text-right"><button type="button" onclick="toggleMemberVerify('${escapeHtml(accKey)}','officials','${escapeHtml(o.id)}',${!o.verified})" class="px-2.5 py-1 rounded-lg font-bold ${o.verified ? 'bg-amber-50 text-amber-800' : 'bg-emerald-600 text-white'}">${o.verified ? 'Batal' : '✓ SAH'}</button></td></tr>`).join('') || '<tr><td colspan="5" class="py-4 text-center text-slate-400">Belum ada official.</td></tr>';
             const pls = team.players || []; document.getElementById('modal-team-player-count').textContent = pls.length;
-            document.getElementById('modal-team-players-body').innerHTML = pls.map(p => `<tr><td class="py-2 px-3 font-extrabold text-emerald-700">#${escapeHtml(p.number || '-')}</td><td class="py-2 px-3 flex items-center gap-2"><img src="${p.photo || BRAND_LOGO_URL}" class="w-9 h-9 rounded-lg object-cover object-top border"><span class="font-bold">${escapeHtml(p.name)}</span></td><td class="py-2 px-3">${escapeHtml(p.position)}</td><td class="py-2 px-3">${escapeHtml(p.nik || '-')} / ${escapeHtml(p.dob || '-')}</td><td class="py-2 px-3 space-x-1">${docBtn('Foto', p.photo, p.name)}${docBtn('Dok', p.doc, p.name)}${docBtn('KK/Akte', p.akteKk, p.name)}</td><td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.verified ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${p.verified ? 'SAH' : 'PENDING'}</span></td><td class="py-2 px-3 text-right"><button type="button" onclick="toggleMemberVerify('${escapeHtml(accKey)}','players','${escapeHtml(p.id)}',${!p.verified})" class="px-2.5 py-1 rounded-lg font-bold ${p.verified ? 'bg-amber-50 text-amber-800' : 'bg-emerald-600 text-white'}">${p.verified ? 'Batal' : '✓ SAH'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="py-4 text-center text-slate-400">Belum ada pemain.</td></tr>';
+            document.getElementById('modal-team-players-body').innerHTML = pls.map(p => `<tr><td class="py-2 px-3 font-extrabold text-emerald-700">#${escapeHtml(p.number || '-')}</td><td class="py-2 px-3 flex items-center gap-2"><img src="${p.photo || BRAND_LOGO_URL}" onclick="openDocPreviewModal('Foto Pemain - ${escapeHtml(p.name)}','${p.photo || ''}')" class="w-10 h-10 rounded-lg object-cover object-top border cursor-pointer"><span class="font-bold">${escapeHtml(p.name)}</span></td><td class="py-2 px-3">${escapeHtml(p.position)}</td><td class="py-2 px-3">${escapeHtml(p.nik || '-')} / ${escapeHtml(p.dob || '-')}</td><td class="py-2 px-3 space-x-1 space-y-1">${docBtn('Foto', p.photo, `Foto - ${p.name}`)}${docBtn('Dok', p.doc, `Dokumen - ${p.name}`)}${docBtn('KK/Akte', p.akteKk, `KK/Akte - ${p.name}`)}</td><td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.verified ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${p.verified ? 'SAH' : 'PENDING'}</span></td><td class="py-2 px-3 text-right"><button type="button" onclick="toggleMemberVerify('${escapeHtml(accKey)}','players','${escapeHtml(p.id)}',${!p.verified})" class="px-2.5 py-1 rounded-lg font-bold ${p.verified ? 'bg-amber-50 text-amber-800' : 'bg-emerald-600 text-white'}">${p.verified ? 'Batal' : '✓ SAH'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="py-4 text-center text-slate-400">Belum ada pemain.</td></tr>';
             document.getElementById('admin-team-detail-modal').classList.remove('hidden');
         };
         window.closeAdminTeamDetailModal = () => { document.getElementById('admin-team-detail-modal').classList.add('hidden'); activeAdminInspectTeam = null; };
-        window.openDocPreviewModal = (t, s) => { document.getElementById('doc-preview-modal-title').textContent = t; document.getElementById('doc-preview-modal-img').src = s; document.getElementById('doc-preview-download-link').href = s; document.getElementById('doc-preview-modal').classList.remove('hidden'); };
+        window.openDocPreviewModal = (t, s) => { if (!s) return; document.getElementById('doc-preview-modal-title').textContent = t; document.getElementById('doc-preview-modal-img').src = s; document.getElementById('doc-preview-download-link').href = s; document.getElementById('doc-preview-modal').classList.remove('hidden'); };
         window.closeDocPreviewModal = () => document.getElementById('doc-preview-modal').classList.add('hidden');
-        window.verifyTeamStatus = async (k, id, status) => { await updateDoc(doc(db, 'artifacts', appId, 'users', k, 'teams', id), { status }); await refreshAdminTeamsOverview(); if (activeAdminInspectTeam) openAdminTeamDetailModal(k, id); };
-        window.toggleMemberVerify = async (k, col, id, val) => { await updateDoc(doc(db, 'artifacts', appId, 'users', k, col, id), { verified: val }); await refreshAdminTeamsOverview(); if (activeAdminInspectTeam) openAdminTeamDetailModal(k, activeAdminInspectTeam.id); };
-        window.verifyAllTeamMembers = async (col) => { if (!activeAdminInspectTeam) return; const k = activeAdminInspectTeam.ownerAccountKey; await Promise.all((activeAdminInspectTeam[col] || []).map(x => updateDoc(doc(db, 'artifacts', appId, 'users', k, col, x.id), { verified: true }))); await refreshAdminTeamsOverview(); openAdminTeamDetailModal(k, activeAdminInspectTeam.id); };
+        window.verifyTeamStatus = async (k, id, status) => { if (!assertAdmin('Verifikasi tim')) return; await updateDoc(doc(db, 'artifacts', appId, 'users', k, 'teams', id), { status }); await refreshAdminTeamsOverview(false); if (activeAdminInspectTeam) openAdminTeamDetailModal(k, id); };
+        window.toggleMemberVerify = async (k, col, id, val) => { if (!assertAdmin('Verifikasi anggota')) return; await updateDoc(doc(db, 'artifacts', appId, 'users', k, col, id), { verified: val }); await refreshAdminTeamsOverview(false); if (activeAdminInspectTeam) openAdminTeamDetailModal(k, activeAdminInspectTeam.id); };
+        window.verifyAllTeamMembers = async (col) => { if (!assertAdmin('Verifikasi semua') || !activeAdminInspectTeam) return; const k = activeAdminInspectTeam.ownerAccountKey; await Promise.all((activeAdminInspectTeam[col] || []).map(x => updateDoc(doc(db, 'artifacts', appId, 'users', k, col, x.id), { verified: true }))); await refreshAdminTeamsOverview(false); openAdminTeamDetailModal(k, activeAdminInspectTeam.id); };
 
-        window.openAddUserByAdminModal = () => document.getElementById('admin-add-user-modal').classList.remove('hidden');
+        window.openAddUserByAdminModal = () => { if (assertAdmin('Tambah user')) document.getElementById('admin-add-user-modal').classList.remove('hidden'); };
         window.closeAddUserByAdminModal = () => document.getElementById('admin-add-user-modal').classList.add('hidden');
         document.getElementById('form-admin-add-user').addEventListener('submit', async (e) => {
-            e.preventDefault(); const email = normalizeEmail(document.getElementById('admin-new-email').value);
+            e.preventDefault(); if (!assertAdmin('Tambah user')) return; const email = normalizeEmail(document.getElementById('admin-new-email').value);
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', generateAccountKey(email)), { email, role: document.getElementById('admin-new-role').value, status: 'approved', approved: true, verified: true, passwordHash: await hashPassword(document.getElementById('admin-new-password').value), createdAt: new Date().toISOString() }, { merge: true });
             closeAddUserByAdminModal(); await syncAdminAccountsNow(false); showToast('User diverifikasi.', 'success');
         });
         window.saveColoredPdf = async (id, prefix) => { await brandLogoReadyPromise; const el = document.getElementById(id); if (!el || !window.html2pdf) return; await window.html2pdf().set({ margin: 8, filename: `${prefix}.pdf`, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } }).from(el).save(); };
         window.printSection = (id) => { const pa = document.getElementById('print-area'); pa.innerHTML = ''; pa.appendChild(document.getElementById(id).cloneNode(true)); pa.classList.remove('hidden'); window.print(); setTimeout(() => { pa.classList.add('hidden'); pa.innerHTML = ''; }, 500); };
-        window.openUploadAwardModal = () => { document.getElementById('award-target-team').innerHTML = adminAllTeamsCache.map(t => `<option value="${t.ownerAccountKey}|${t.id}">${escapeHtml(t.name)}</option>`).join(''); document.getElementById('award-description-select').innerHTML = competitionsList.map(c => `<option value="${escapeHtml(`${c.name} (${c.ageGroup})`)}">${escapeHtml(`${c.name} (${c.ageGroup})`)}</option>`).join(''); document.getElementById('admin-upload-award-modal').classList.remove('hidden'); };
+        window.openUploadAwardModal = () => { if (!assertAdmin('Upload penghargaan')) return; document.getElementById('award-target-team').innerHTML = adminAllTeamsCache.map(t => `<option value="${t.ownerAccountKey}|${t.id}">${escapeHtml(t.name)}</option>`).join(''); document.getElementById('award-description-select').innerHTML = competitionsList.map(c => `<option value="${escapeHtml(`${c.name} (${c.ageGroup})`)}">${escapeHtml(`${c.name} (${c.ageGroup})`)}</option>`).join(''); document.getElementById('admin-upload-award-modal').classList.remove('hidden'); };
         window.closeUploadAwardModal = () => document.getElementById('admin-upload-award-modal').classList.add('hidden');
         document.getElementById('form-admin-upload-award').addEventListener('submit', async (e) => {
-            e.preventDefault(); if (!isVerifiedAdmin) return;
+            e.preventDefault(); if (!assertAdmin('Upload penghargaan')) return;
             const [accKey, teamId] = document.getElementById('award-target-team').value.split('|'), t = adminAllTeamsCache.find(x => x.ownerAccountKey === accKey && x.id === teamId), file = document.getElementById('award-pdf-file').files?.[0];
             if (!file) return;
             const reader = new FileReader();
@@ -1310,8 +1505,8 @@
         });
         window.closeAdminPdfViewerModal = () => document.getElementById('admin-pdf-viewer-modal').classList.add('hidden');
         window.closeAdminEditTeamModal = () => document.getElementById('admin-edit-team-modal').classList.add('hidden');
-        window.renderAwardsGrid = () => { const c = document.getElementById('awards-grouped-container'); if (!c) return; const list = isVerifiedAdmin ? awardsList : awardsList.filter(a => a.targetAccountKey === activeAccountKey); c.innerHTML = list.map(a => `<div class="bg-white p-4 rounded-xl border flex justify-between items-center text-xs gap-2"><div class="min-w-0"><p class="font-bold truncate">${escapeHtml(a.title)}</p><p class="text-slate-500 truncate">${escapeHtml(a.teamName || '')} • ${escapeHtml(a.competition || '')}</p></div><a href="${a.pdfData}" download="${escapeHtml(a.fileName || 'sertifikat.pdf')}" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-semibold shrink-0">Unduh PDF</a></div>`).join('') || '<p class="text-xs text-slate-400">Belum ada penghargaan.</p>'; };
-        window.openAdminPdfViewer = (k, id, mode) => { const t = adminAllTeamsCache.find(x => x.ownerAccountKey === k && x.id === id); if (!t) return; document.getElementById('admin-pdf-modal-title').textContent = `${mode.toUpperCase()} - ${t.name}`; document.getElementById('admin-pdf-render-target').innerHTML = `<div class="p-6 text-xs"><div class="flex items-center gap-3 border-b pb-3 mb-3"><img src="${BRAND_LOGO_URL}" class="w-12 h-12 object-contain"><img src="${t.logo || BRAND_LOGO_URL}" class="w-11 h-11 object-contain"><div><h2 class="font-extrabold text-base">${escapeHtml(t.name)}</h2><p class="text-slate-500">FANTASISTA EVENT • ${escapeHtml(t.category || '-')}</p></div></div><p>Pemain: ${(t.players || []).length} • Official: ${(t.officials || []).length}</p></div>`; document.getElementById('btn-admin-save-pdf').onclick = () => saveColoredPdf('admin-pdf-render-target', `${mode}_${t.name}`); document.getElementById('admin-pdf-viewer-modal').classList.remove('hidden'); };
+        window.renderAwardsGrid = () => { const c = document.getElementById('awards-grouped-container'); if (!c) return; const list = isCurrentUserSuperAdmin() ? awardsList : awardsList.filter(a => a.targetAccountKey === activeAccountKey); c.innerHTML = list.map(a => `<div class="bg-white p-4 rounded-xl border flex justify-between items-center text-xs gap-2"><div class="min-w-0"><p class="font-bold truncate">${escapeHtml(a.title)}</p><p class="text-slate-500 truncate">${escapeHtml(a.teamName || '')} • ${escapeHtml(a.competition || '')}</p></div><a href="${a.pdfData}" download="${escapeHtml(a.fileName || 'sertifikat.pdf')}" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-semibold shrink-0">Unduh PDF</a></div>`).join('') || '<p class="text-xs text-slate-400">Belum ada penghargaan.</p>'; };
+        window.openAdminPdfViewer = (k, id, mode) => { if (!assertAdmin('Lihat PDF admin')) return; const t = adminAllTeamsCache.find(x => x.ownerAccountKey === k && x.id === id); if (!t) return; const verifiedPlayers = (t.players || []).filter(p => p.verified === true); document.getElementById('admin-pdf-modal-title').textContent = `${mode.toUpperCase()} - ${t.name}`; document.getElementById('admin-pdf-render-target').innerHTML = `<div class="p-6 text-xs"><div class="flex items-center gap-3 border-b pb-3 mb-3"><img src="${BRAND_LOGO_URL}" class="w-12 h-12 object-contain"><img src="${t.logo || BRAND_LOGO_URL}" class="w-11 h-11 object-contain"><div><h2 class="font-extrabold text-base">${escapeHtml(t.name)}</h2><p class="text-slate-500">FANTASISTA EVENT • ${escapeHtml(t.category || '-')}</p></div></div><p>Total Pemain: ${(t.players || []).length} (ID Card SAH: ${verifiedPlayers.length}) • Official: ${(t.officials || []).length}</p></div>`; document.getElementById('btn-admin-save-pdf').onclick = () => saveColoredPdf('admin-pdf-render-target', `${mode}_${t.name}`); document.getElementById('admin-pdf-viewer-modal').classList.remove('hidden'); };
     </script>
 </body>
 </html>
