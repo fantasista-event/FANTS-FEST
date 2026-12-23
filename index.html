@@ -484,7 +484,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getFirestore, doc, setDoc, getDoc, getDocs, collection, onSnapshot, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getFirestore, doc, setDoc, getDoc, getDocFromServer, getDocs, collection, onSnapshot, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const BRAND_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 200 200"><defs><linearGradient id="feGold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fde047"/><stop offset="45%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs><circle cx="100" cy="100" r="92" fill="none" stroke="url(#feGold)" stroke-width="8"/><circle cx="49" cy="56" r="11" fill="url(#feGold)"/><path d="M43 69 C53 60 76 57 115 55 C120 55 120 62 115 63 L76 68 L76 88 L166 86 C172 86 172 94 166 95 L88 106 L138 167 C142 172 136 177 131 173 L66 112 C45 103 36 86 43 69 Z" fill="url(#feGold)"/></svg>`;
         let BRAND_LOGO_URL = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(BRAND_SVG)}`;
@@ -529,41 +529,57 @@
         function normalizeTeamName(n) { return String(n || '').trim().toLowerCase().replace(/\s+/g, ' '); }
         function parseAgeNumber(s) { const m = String(s || '').match(/(\d+)/); return m ? Number(m[1]) : 999; }
 
-        async function resolveAccountDocByEmail(email) {
-            const norm = String(email || '').trim().toLowerCase();
-            if (!norm) return null;
-            const keyByEmail = generateAccountKey(norm);
-            const basePath = ['artifacts', appId, 'public', 'data', 'accounts'];
-            try {
-                const sEmail = await getDoc(doc(db, ...basePath, keyByEmail));
-                if (sEmail.exists()) return { id: sEmail.id, data: sEmail.data() };
-            } catch (_) {}
-            try {
-                const snap = await getDocs(collection(db, ...basePath));
-                const found = snap.docs.find(d => String(d.data()?.email || '').trim().toLowerCase() === norm);
-                if (found) return { id: found.id, data: found.data() };
-            } catch (_) {}
-            return null;
-        }
-
-        async function resolveAccountDoc(user) {
-            const email = String(user?.email || '').trim().toLowerCase();
-            const byEmail = await resolveAccountDocByEmail(email);
-            if (byEmail) return byEmail;
-            if (user?.uid) {
-                try {
-                    const sUid = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', user.uid));
-                    if (sUid.exists()) return { id: sUid.id, data: sUid.data() };
-                } catch (_) {}
-            }
-            return null;
+        async function readDocFresh(ref) {
+            try { return await getDocFromServer(ref); }
+            catch (_) { return await getDoc(ref); }
         }
 
         function isApprovedAccount(email, acc) {
             const norm = String(email || '').trim().toLowerCase();
             if (norm === ADMIN_EMAIL) return true;
-            const st = String(acc?.status || '').trim().toLowerCase();
-            return st === 'approved';
+            if (!acc) return false;
+            const st = String(acc.status || acc.accountStatus || '').trim().toLowerCase();
+            return st === 'approved' || st === 'verified' || st === 'active' || acc.approved === true || acc.verified === true;
+        }
+
+        async function resolveAccountDocByEmail(email) {
+            const norm = String(email || '').trim().toLowerCase();
+            if (!norm) return null;
+            const keyByEmail = generateAccountKey(norm);
+            const basePath = ['artifacts', appId, 'public', 'data', 'accounts'];
+            const candidates = [];
+            try {
+                const sEmail = await readDocFresh(doc(db, ...basePath, keyByEmail));
+                if (sEmail.exists()) candidates.push({ id: sEmail.id, data: sEmail.data() });
+            } catch (_) {}
+            try {
+                const snap = await getDocs(collection(db, ...basePath));
+                snap.docs.forEach(d => {
+                    const data = d.data() || {};
+                    if (String(data.email || '').trim().toLowerCase() === norm && !candidates.some(c => c.id === d.id)) {
+                        candidates.push({ id: d.id, data });
+                    }
+                });
+            } catch (_) {}
+            if (!candidates.length) return null;
+            const approvedCandidate = candidates.find(c => isApprovedAccount(norm, c.data));
+            return approvedCandidate || candidates[0];
+        }
+
+        async function resolveAccountDoc(user) {
+            const email = String(user?.email || '').trim().toLowerCase();
+            const byEmail = await resolveAccountDocByEmail(email);
+            const candidates = byEmail ? [byEmail] : [];
+            if (user?.uid) {
+                try {
+                    const sUid = await readDocFresh(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', user.uid));
+                    if (sUid.exists() && !candidates.some(c => c.id === sUid.id)) {
+                        candidates.push({ id: sUid.id, data: sUid.data() });
+                    }
+                } catch (_) {}
+            }
+            if (!candidates.length) return null;
+            return candidates.find(c => isApprovedAccount(email, c.data)) || candidates[0];
         }
 
         function findTeamLogoByName(name) {
@@ -573,6 +589,13 @@
             if (v?.logo) return v.logo;
             const a = pool.find(t => normalizeTeamName(t.name) === norm);
             return a?.logo || BRAND_LOGO_URL;
+        }
+
+        function hideAuthBanner() {
+            const el = document.getElementById('auth-status-banner');
+            if (!el) return;
+            el.classList.add('hidden');
+            el.innerHTML = '';
         }
 
         function setAuthBanner(type, text) {
@@ -588,6 +611,8 @@
             el.innerHTML = text;
             el.classList.remove('hidden');
         }
+
+        document.getElementById('auth-email').addEventListener('input', hideAuthBanner);
 
         window.showToast = (msg, type = 'success') => {
             const c = document.getElementById('toast-container'), d = document.createElement('div');
@@ -633,6 +658,7 @@
 
         window.switchAuthTab = (mode) => {
             authMode = mode;
+            hideAuthBanner();
             document.getElementById('tab-login').className = mode === 'login' ? 'flex-1 py-2.5 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm' : 'flex-1 py-2.5 text-sm font-semibold rounded-lg text-slate-500';
             document.getElementById('tab-register').className = mode === 'register' ? 'flex-1 py-2.5 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm' : 'flex-1 py-2.5 text-sm font-semibold rounded-lg text-slate-500';
             document.getElementById('auth-submit-btn').innerHTML = mode === 'register' ? '<span>Daftar Akun Manajer</span><i data-lucide="user-plus" class="w-4 h-4"></i>' : '<span>Masuk ke Sistem</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
@@ -653,11 +679,14 @@
                     if (email === ADMIN_EMAIL) throw new Error('Email Super Admin tidak bisa didaftarkan.');
                     bypassAuthGuard = true;
                     const cred = await createUserWithEmailAndPassword(auth, email, pass);
-                    await setDoc(ref, { email, role: 'user', status: 'pending', passwordHash: await hashPassword(pass), createdAt: new Date().toISOString(), uid: cred.user.uid }, { merge: true });
+                    const regPayload = { email, role: 'user', status: 'pending', approved: false, passwordHash: await hashPassword(pass), createdAt: new Date().toISOString(), uid: cred.user.uid };
+                    await setDoc(ref, regPayload, { merge: true });
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', cred.user.uid), regPayload, { merge: true });
                     await signOut(auth);
                     bypassAuthGuard = false;
-                    setAuthBanner('pending', `<strong>Menunggu Persetujuan Admin</strong><br>Akun <b>${escapeHtml(email)}</b> sudah terdaftar. Silakan tunggu verifikasi Admin sebelum dapat masuk.`);
                     switchAuthTab('login');
+                    document.getElementById('auth-email').value = email;
+                    setAuthBanner('pending', `<strong>Menunggu Persetujuan Admin</strong><br>Akun <b>${escapeHtml(email)}</b> sudah terdaftar. Silakan tunggu verifikasi Admin sebelum dapat masuk.`);
                     showToast('Pendaftaran berhasil. Menunggu persetujuan Admin.', 'warning');
                     return;
                 }
@@ -671,24 +700,28 @@
                     bypassAuthGuard = true;
                     await signOut(auth);
                     bypassAuthGuard = false;
-                    setAuthBanner('pending', `<strong>Menunggu Persetujuan Admin</strong><br>Akun <b>${escapeHtml(email)}</b> belum disetujui. Hubungi Super Admin untuk verifikasi.`);
+                    setAuthBanner('pending', `<strong>Menunggu Persetujuan Admin</strong><br>Akun <b>${escapeHtml(email)}</b> belum disetujui di Firestore. Pastikan Admin sudah menekan <b>Verifikasi</b> di Panel Kontrol Admin.`);
                     showToast('Akun masih menunggu persetujuan Admin.', 'warning');
                     return;
                 }
 
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', accEntry?.id || key), {
+                const syncedPayload = {
                     email,
                     role: isAdmin ? 'admin' : (acc?.role || 'user'),
                     status: 'approved',
+                    approved: true,
                     uid: cred.user.uid,
                     updatedAt: new Date().toISOString()
-                }, { merge: true });
+                };
+                await setDoc(ref, syncedPayload, { merge: true });
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', cred.user.uid), syncedPayload, { merge: true });
 
-                setAuthBanner('verified', `Selamat datang, <b>${escapeHtml(email)}</b>.`);
+                hideAuthBanner();
             } catch (err) {
                 bypassAuthGuard = false;
                 if (err.code === 'auth/email-already-in-use') {
                     switchAuthTab('login');
+                    document.getElementById('auth-email').value = email;
                     setAuthBanner('info', `Email <b>${escapeHtml(email)}</b> sudah terdaftar. Silakan <b>Masuk</b> dengan kata sandi Anda.`);
                     showToast('Email sudah terdaftar, silakan Masuk.', 'info');
                 } else {
@@ -715,6 +748,7 @@
                 document.getElementById('app-view').classList.add('hidden'); document.getElementById('auth-view').classList.remove('hidden');
                 return;
             }
+            hideAuthBanner();
             currentUser = user; activeAccountKey = key; isVerifiedAdmin = Boolean(isAdmin);
             document.getElementById('user-email-display').textContent = email;
             document.getElementById('user-role-display').textContent = isVerifiedAdmin ? 'Terverifikasi • Super Admin' : 'Terverifikasi • Manajer Tim';
@@ -1077,7 +1111,7 @@
         });
 
         function renderAdminUsers() {
-            const pend = registeredAccounts.filter(a => a.status !== 'approved'), appr = registeredAccounts.filter(a => a.status === 'approved');
+            const pend = registeredAccounts.filter(a => !isApprovedAccount(a.email, a)), appr = registeredAccounts.filter(a => isApprovedAccount(a.email, a));
             document.getElementById('admin-stat-total').textContent = registeredAccounts.length; document.getElementById('admin-stat-approved').textContent = appr.length; document.getElementById('admin-stat-pending').textContent = pend.length; document.getElementById('pending-users-inline-count').textContent = pend.length;
             const badge = document.getElementById('pending-badge');
             if (badge) { badge.textContent = pend.length; badge.classList.toggle('hidden', pend.length === 0); }
@@ -1088,7 +1122,20 @@
             filtered.forEach(a => { const k = String(a.createdAt || '').slice(0, 10) || 'Tanpa Tanggal'; (groups[k] = groups[k] || []).push(a); });
             document.getElementById('admin-approved-users-grouped').innerHTML = Object.entries(groups).map(([dt, list]) => `<div class="border rounded-xl p-3 bg-slate-50/60"><div class="text-[11px] font-bold text-slate-500 mb-2">${escapeHtml(dt)} (${list.length})</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${list.map(a => `<div class="bg-white px-3 py-2 rounded-lg border flex items-center justify-between gap-2 text-xs"><span class="font-semibold truncate">${escapeHtml(a.email)}</span><div class="flex items-center gap-1 shrink-0"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full text-[10px] font-bold">Terverifikasi</span>${String(a.email || '').toLowerCase() !== ADMIN_EMAIL ? `<button type="button" onclick="setAccountApproval('${escapeHtml(a.id)}','pending')" class="px-2 py-0.5 bg-amber-50 text-amber-800 rounded text-[10px] font-bold">Pending</button>` : ''}</div></div>`).join('')}</div></div>`).join('') || '<p class="text-xs text-slate-400">Belum ada akun terverifikasi.</p>';
         }
-        window.setAccountApproval = async (id, status) => { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', id), { status, verifiedAt: status === 'approved' ? new Date().toISOString() : null, updatedAt: new Date().toISOString() }, { merge: true }); showToast(`Status akun diubah ke ${status}.`, 'success'); };
+        window.setAccountApproval = async (id, status) => {
+            const approved = status === 'approved';
+            const accDoc = registeredAccounts.find(a => a.id === id);
+            const payload = { status, approved, verified: approved, verifiedAt: approved ? new Date().toISOString() : null, updatedAt: new Date().toISOString() };
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', id), payload, { merge: true });
+            if (accDoc?.email) {
+                const emailKey = generateAccountKey(accDoc.email);
+                if (emailKey && emailKey !== id) await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', emailKey), { ...payload, email: accDoc.email }, { merge: true });
+            }
+            if (accDoc?.uid && accDoc.uid !== id) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', accDoc.uid), payload, { merge: true });
+            }
+            showToast(`Status akun diubah ke ${status}.`, 'success');
+        };
         window.deleteAccountDoc = async (id) => { if (!await showConfirm('Hapus Akun', 'Hapus dokumen akun ini?')) return; await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', id)); showToast('Akun dihapus.', 'info'); };
 
         window.openAddCompetitionModal = (compId = null) => {
@@ -1165,7 +1212,7 @@
         window.closeAddUserByAdminModal = () => document.getElementById('admin-add-user-modal').classList.add('hidden');
         document.getElementById('form-admin-add-user').addEventListener('submit', async (e) => {
             e.preventDefault(); const email = document.getElementById('admin-new-email').value.trim().toLowerCase();
-            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', generateAccountKey(email)), { email, role: document.getElementById('admin-new-role').value, status: 'approved', passwordHash: await hashPassword(document.getElementById('admin-new-password').value), createdAt: new Date().toISOString() }, { merge: true });
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', generateAccountKey(email)), { email, role: document.getElementById('admin-new-role').value, status: 'approved', approved: true, verified: true, passwordHash: await hashPassword(document.getElementById('admin-new-password').value), createdAt: new Date().toISOString() }, { merge: true });
             closeAddUserByAdminModal(); showToast('User diverifikasi.', 'success');
         });
         window.saveColoredPdf = async (id, prefix) => { await brandLogoReadyPromise; const el = document.getElementById(id); if (!el || !window.html2pdf) return; await window.html2pdf().set({ margin: 8, filename: `${prefix}.pdf`, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } }).from(el).save(); };
