@@ -1,302 +1,470 @@
-import {
-    signInWithEmailAndPassword,
-    createUserWithEmailAndPassword,
-    signOut
-} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import {
-    doc,
-    setDoc,
-    getDoc,
-    collection,
-    onSnapshot
-} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-import {
-    auth,
-    db,
-    appId,
-    appState,
-    ADMIN_EMAIL,
-    generateAccountKey,
-    initAuthGuard
-} from "./firebase-init.js";
+import { ADMIN_EMAIL, auth, db, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, getDoc, setDoc, onSnapshot, publicCol, generateAccountKey } from "./firebase-init.js";
+import { subscribePublicBoards, syncPublicDirectoriesFromAdmin, saveStandingManual, deleteStandingManual, saveMatchManual, deleteMatchManual, saveHighlightPhoto, deleteHighlightPhoto, fetchAllTeamsAndPlayersAdmin, setAccountApprovalAdmin, verifyTeamAdmin } from "./admin-sync.js";
+import { subscribeUserTeams, saveTeamProfile, removeTeamProfile } from "./team-crud.js";
+import { subscribeUserRoster, savePlayerRecord, removePlayerRecord } from "./player-official-crud.js";
+
+const LOGO_URL = "/FANTS-FEST/icon-192.png";
+document.querySelectorAll("img[data-brand-logo]").forEach(el => { el.src = LOGO_URL; });
 
 let authMode = "login";
-let unsubTeams = null;
-let unsubPlayers = null;
-let unsubOfficials = null;
-let unsubCompetitions = null;
-let unsubAwards = null;
-let competitionsList = [];
-let awardsList = [];
+let isGuestMode = false;
+let currentUser = null;
+let activeAccountKey = null;
+let isAdmin = false;
+let isAccountVerified = false;
 
-const BRAND_LOGO_SVG =
-    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23fde047'/%3E%3Cstop offset='50%25' stop-color='%23f59e0b'/%3E%3Cstop offset='100%25' stop-color='%23b45309'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='100' cy='100' r='96' fill='%23111315' stroke='url(%23g)' stroke-width='8'/%3E%3Ccircle cx='49' cy='56' r='11' fill='url(%23g)'/%3E%3Cpath d='M36 74 C29 82 26 94 25 101 C28 104 34 101 37 94 C39 87 40 80 36 74 Z' fill='url(%23g)'/%3E%3Cpath d='M43 69 C53 60 76 57 115 55 C120 55 120 62 115 63 L76 68 L76 88 L166 86 C172 86 172 94 166 95 L88 106 L138 167 C142 172 136 177 131 173 L66 112 C45 103 36 86 43 69 Z' fill='url(%23g)'/%3E%3Ccircle cx='145' cy='61' r='12' fill='none' stroke='url(%23g)' stroke-width='2.5'/%3E%3Cpolygon points='145,55 150,59 148,65 142,65 140,59' fill='url(%23g)'/%3E%3C/svg%3E";
+let userTeams = [];
+let allTeamsAdmin = [];
+let playersList = [];
+let officialsList = [];
+let accountsList = [];
+let publicBoards = { standings: [], matches: [], highlights: [], publicTeams: [], publicPlayers: [] };
+let unsubRoster = null;
+let unsubAccounts = null;
 
-function escapeHtml(str) {
-    return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+function esc(v) {
+    return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function applyBrandLogos() {
-    document.querySelectorAll("img[data-brand-logo]").forEach((img) => {
-        if (img.id === "dash-team-logo" && window.teamData?.logo) return;
-        img.src = BRAND_LOGO_SVG;
-    });
-}
-
-window.showToast = function(message, type = "info") {
-    const container = document.getElementById("toast-container");
-    if (!container) return;
-    const colors = {
-        success: "bg-emerald-600 text-white",
-        error: "bg-red-600 text-white",
-        warning: "bg-amber-500 text-slate-900",
-        info: "bg-slate-900 text-white"
-    };
+function toast(msg, type = "info") {
+    const box = document.getElementById("toast-container");
     const el = document.createElement("div");
-    el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-semibold transition ${colors[type] || colors.info}`;
-    el.textContent = message;
-    container.appendChild(el);
-    setTimeout(() => el.remove(), 3500);
-};
+    const cls = type === "error" ? "bg-red-600" : type === "success" ? "bg-emerald-600" : "bg-slate-800";
+    el.className = `px-4 py-2.5 rounded-xl text-white text-xs font-semibold shadow-lg ${cls}`;
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => el.remove(), 2800);
+}
 
-window.showConfirm = function(title, message) {
-    return new Promise((resolve) => {
-        const modal = document.getElementById("confirm-modal");
-        const titleEl = document.getElementById("confirm-title");
-        const msgEl = document.getElementById("confirm-message");
-        const okBtn = document.getElementById("confirm-ok");
-        const cancelBtn = document.getElementById("confirm-cancel");
-        if (!modal || !okBtn || !cancelBtn) return resolve(window.confirm(message));
-
-        titleEl.textContent = title || "Konfirmasi";
-        msgEl.textContent = message || "Apakah Anda yakin?";
-        modal.classList.remove("hidden");
-
-        const cleanup = (result) => {
-            modal.classList.add("hidden");
-            okBtn.onclick = null;
-            cancelBtn.onclick = null;
-            resolve(result);
-        };
-        okBtn.onclick = () => cleanup(true);
-        cancelBtn.onclick = () => cleanup(false);
-    });
-};
-
-window.switchAuthTab = function(mode) {
-    authMode = mode;
-    const tabLogin = document.getElementById("tab-login");
-    const tabReg = document.getElementById("tab-register");
-    const btn = document.getElementById("auth-submit-btn");
-    if (mode === "login") {
-        tabLogin.className = "flex-1 py-2.5 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm";
-        tabReg.className = "flex-1 py-2.5 text-sm font-semibold rounded-lg text-slate-500";
-        btn.textContent = "Masuk ke Sistem";
-    } else {
-        tabReg.className = "flex-1 py-2.5 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm";
-        tabLogin.className = "flex-1 py-2.5 text-sm font-semibold rounded-lg text-slate-500";
-        btn.textContent = "Daftar Akun Baru";
-    }
-};
-
-document.getElementById("auth-form")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const email = document.getElementById("auth-email").value.trim().toLowerCase();
-    const password = document.getElementById("auth-password").value;
-    const btn = document.getElementById("auth-submit-btn");
-    btn.disabled = true;
-
-    try {
-        if (authMode === "login") {
-            await signInWithEmailAndPassword(auth, email, password);
-        } else {
-            const cred = await createUserWithEmailAndPassword(auth, email, password);
-            const accKey = generateAccountKey(email);
-            const isAdmin = email === ADMIN_EMAIL;
-            await setDoc(doc(db, "artifacts", appId, "public", "data", "accounts", accKey), {
-                email,
-                uid: cred.user.uid,
-                role: isAdmin ? "admin" : "manager",
-                status: isAdmin ? "approved" : "pending",
-                createdAt: new Date().toISOString()
-            }, { merge: true });
-            window.showToast(
-                isAdmin ? "Akun Super Admin siap." : "Pendaftaran berhasil. Tunggu persetujuan Super Admin.",
-                "success"
-            );
-        }
-    } catch (err) {
-        console.error("Auth error:", err);
-        window.showToast(err.message || "Gagal memproses autentikasi.", "error");
-    } finally {
-        btn.disabled = false;
-    }
-});
-
-window.handleLogout = async function() {
-    try {
-        await signOut(auth);
-        window.showToast("Berhasil keluar akun.", "info");
-    } catch (err) {
-        console.error(err);
-    }
-};
-
-window.navigate = function(secName) {
-    const sections = ["dashboard", "tim", "pemain", "dsp", "idcard", "pengesahan", "penghargaan", "admin"];
-    sections.forEach((s) => {
-        document.getElementById(`sec-${s}`)?.classList.toggle("hidden", s !== secName);
-        const nav = document.getElementById(`nav-${s}`);
-        if (!nav || s === "admin") return;
-        nav.className = s === secName
-            ? "nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-700"
-            : "nav-item w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100";
-    });
-
-    if (secName === "admin") window.refreshAdminTeamsOverview?.(false, false);
-    if (secName === "dsp") {
-        window.renderDspSelectionLists?.();
-        window.renderDspDocument?.();
-    }
-    if (secName === "idcard") window.renderIdCards?.();
-    if (secName === "pengesahan") window.renderPengesahan?.();
-    if (secName === "penghargaan") window.renderAwardsGrid?.();
-
-    const sidebar = document.getElementById("sidebar");
-    if (sidebar && !sidebar.classList.contains("-translate-x-full") && window.innerWidth < 768) {
-        window.toggleMobileMenu?.();
-    }
-    if (window.lucide) window.lucide.createIcons();
-};
-
-window.handleImageUpload = function(inputEl, targetInputId, previewImgId) {
-    const file = inputEl?.files?.[0];
-    if (!file) return;
+// Kompresi gambar agresif untuk Firestore (foto, dokumen, highlight, logo)
+window.handleCompressedImageUpload = function(input, hiddenId, previewId, kind = "photo") {
+    const file = input.files?.[0];
+    if (!file || !file.type.startsWith("image/")) return toast("Pilih file gambar valid.", "error");
     const reader = new FileReader();
-    reader.onload = (ev) => {
+    reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-            const maxDim = 900;
-            let { width, height } = img;
-            if (width > maxDim || height > maxDim) {
-                const ratio = Math.min(maxDim / width, maxDim / height);
-                width = Math.round(width * ratio);
-                height = Math.round(height * ratio);
+            const maxDim = kind === "doc" ? 520 : kind === "highlight" ? 640 : 220;
+            let { width: w, height: h } = img;
+            if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio);
+                h = Math.round(h * ratio);
             }
             const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            canvas.getContext("2d").drawImage(img, 0, 0, width, height);
-            const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
-            const hidden = document.getElementById(targetInputId);
-            const preview = document.getElementById(previewImgId);
-            if (hidden) hidden.value = dataUrl;
-            if (preview) preview.src = dataUrl;
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            const isLogo = kind === "logo";
+            if (!isLogo) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); }
+            ctx.drawImage(img, 0, 0, w, h);
+
+            let quality = kind === "doc" ? 0.55 : kind === "highlight" ? 0.62 : 0.68;
+            const mime = isLogo ? "image/png" : "image/jpeg";
+            let out = canvas.toDataURL(mime, quality);
+            const targetLen = kind === "highlight" ? 130 * 1024 : kind === "doc" ? 95 * 1024 : 45 * 1024;
+            while (!isLogo && out.length > targetLen && quality > 0.3) {
+                quality -= 0.08;
+                out = canvas.toDataURL(mime, quality);
+            }
+            document.getElementById(hiddenId).value = out;
+            if (previewId) document.getElementById(previewId).src = out;
+            toast(`Gambar dikompresi (~${Math.max(1, Math.round((out.length * 3) / 4 / 1024))} KB).`, "success");
         };
-        img.src = ev.target.result;
+        img.src = reader.result;
     };
     reader.readAsDataURL(file);
 };
 
-window.prepareNewTeamForm = function() {
-    const form = document.getElementById("form-team");
-    if (!form) return;
-    form.reset();
-    document.getElementById("team-id").value = "";
-    document.getElementById("team-logo").value = "";
-    document.getElementById("team-logo-preview").src = "https://placehold.co/80x80/f8fafc/64748b?text=LOGO";
-    document.getElementById("editing-team-badge")?.classList.add("hidden");
-    form.querySelectorAll("input:not([type='hidden']), select, button[type='submit']").forEach((el) => {
-        el.disabled = false;
-        el.classList.remove("opacity-50", "cursor-not-allowed");
-    });
+window.switchAuthTab = (mode) => {
+    authMode = mode;
+    document.getElementById("auth-submit-btn").textContent = mode === "login" ? "Masuk ke Sistem" : "Daftarkan Akun Baru";
 };
 
-window.populateCompetitionSelects = function() {
+window.enterGuestMode = () => {
+    isGuestMode = true;
+    currentUser = null;
+    isAdmin = false;
+    isAccountVerified = false;
+    applyRoleVisibility();
+    document.getElementById("auth-view").classList.add("hidden");
+    document.getElementById("app-view").classList.remove("hidden");
+    navigate("klasemen");
+};
+
+window.exitGuestToAuth = () => {
+    isGuestMode = false;
+    document.getElementById("app-view").classList.add("hidden");
+    document.getElementById("auth-view").classList.remove("hidden");
+};
+
+window.handleLogout = async () => {
+    if (unsubRoster) { unsubRoster(); unsubRoster = null; }
+    if (unsubAccounts) { unsubAccounts(); unsubAccounts = null; }
+    await signOut(auth);
+    exitGuestToAuth();
+};
+
+function applyRoleVisibility() {
+    const canWriteRoster = !isGuestMode && (isAdmin || isAccountVerified);
+    document.querySelectorAll("[data-auth-only]").forEach(el => el.classList.toggle("hidden", isGuestMode));
+    document.querySelectorAll("[data-verified-only]").forEach(el => el.classList.toggle("hidden", !canWriteRoster));
+    document.getElementById("nav-admin").classList.toggle("hidden", !isAdmin);
+    document.getElementById("guest-readonly-banner").classList.toggle("hidden", canWriteRoster);
+    document.getElementById("btn-logout-account").classList.toggle("hidden", isGuestMode);
+    document.getElementById("btn-back-login").classList.toggle("hidden", !isGuestMode);
+
+    document.getElementById("user-email-display").textContent = isGuestMode ? "tamu@publik" : (currentUser?.email || "-");
+    document.getElementById("user-role-display").textContent = isAdmin ? "Super Admin" : isAccountVerified ? "Manajer Terverifikasi" : "Mode Tamu / Menunggu Verifikasi";
+    document.getElementById("sidebar-mode-badge").textContent = isAdmin ? "Admin" : isAccountVerified ? "Terverifikasi" : "Tamu";
+}
+
+window.navigate = (sec) => {
+    if (sec === "admin" && !isAdmin) return toast("Akses khusus Admin.", "error");
+    if (["dsp", "idcard", "pengesahan", "penghargaan"].includes(sec) && isGuestMode) return toast("Login diperlukan.", "warning");
+    ["dashboard", "tim", "pemain", "klasemen", "highlight", "dsp", "idcard", "pengesahan", "penghargaan", "admin"].forEach(id => {
+        document.getElementById(`sec-${id}`)?.classList.toggle("hidden", id !== sec);
+    });
+    renderAll();
+    if (window.lucide) lucide.createIcons();
+};
+
+window.toggleMobileMenu = () => {
+    document.getElementById("sidebar").classList.toggle("-translate-x-full");
+    document.getElementById("sidebar-backdrop").classList.toggle("hidden");
+};
+document.getElementById("mobile-menu-btn").addEventListener("click", window.toggleMobileMenu);
+
+document.getElementById("auth-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("auth-email").value.trim().toLowerCase();
+    const pass = document.getElementById("auth-password").value;
+    const accKey = generateAccountKey(email);
+    try {
+        if (authMode === "register") {
+            await createUserWithEmailAndPassword(auth, email, pass);
+            await setDoc(publicDoc("accounts", accKey), { email, role: "user", status: "pending", createdAt: new Date().toISOString() });
+            await signOut(auth);
+            toast("Akun terdaftar. Anda tetap bisa melihat data publik sambil menunggu verifikasi.", "success");
+            enterGuestMode();
+            return;
+        }
+        await signInWithEmailAndPassword(auth, email, pass);
+    } catch (err) {
+        toast(err.message || "Gagal autentikasi.", "error");
+    }
+});
+
+// Publik boards (selalu aktif)
+subscribePublicBoards((boards) => {
+    publicBoards = boards;
+    renderAll();
+});
+
+// Kompetisi dropdown
+onSnapshot(publicCol("competitions"), (snap) => {
     const sel = document.getElementById("team-category");
-    if (!sel) return;
-    const current = sel.value;
-    sel.innerHTML = `<option value="">-- Pilih Kompetisi Resmi --</option>` +
-        competitionsList.map((c) => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join("");
-    if (current) sel.value = current;
-};
+    const items = snap.docs.map(d => d.data());
+    sel.innerHTML = `<option value="">-- Pilih Kompetisi --</option>` + items.map(c => `<option value="${esc(`${c.name} (${c.ageGroup})`)}">${esc(`${c.name} (${c.ageGroup})`)}</option>`).join("");
+});
 
-window.populateTeamDropdowns = function() {
-    const teams = appState.isVerifiedAdmin ? appState.adminAllTeamsCache : appState.userTeams;
-    const opts = teams.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${escapeHtml(t.category || "-")})</option>`).join("");
+onAuthStateChanged(auth, async (user) => {
+    if (unsubRoster) { unsubRoster(); unsubRoster = null; }
+    if (unsubAccounts) { unsubAccounts(); unsubAccounts = null; }
 
-    ["player-team-id", "dsp-team-select", "pengesahan-team-select"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const prev = el.value;
-        el.innerHTML = opts || `<option value="">Belum ada tim</option>`;
-        if (prev && teams.some((t) => t.id === prev)) el.value = prev;
-        else if (appState.activeTeamId) el.value = appState.activeTeamId;
-    });
-
-    ["filter-player-team", "idcard-team-select"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const prev = el.value;
-        el.innerHTML = `<option value="ALL">Semua Tim Terdaftar</option>` + opts;
-        if (prev) el.value = prev;
-    });
-};
-
-window.renderUserTeamsGrid = function() {
-    const grid = document.getElementById("user-teams-grid");
-    const countEl = document.getElementById("user-teams-count");
-    const teams = appState.isVerifiedAdmin ? appState.adminAllTeamsCache : appState.userTeams;
-    if (countEl) countEl.textContent = String(teams.length);
-    if (!grid) return;
-
-    if (teams.length === 0) {
-        grid.innerHTML = `<p class="text-xs text-slate-400 col-span-full">Belum ada tim terdaftar.</p>`;
+    if (!user) {
+        currentUser = null;
+        isAdmin = false;
+        isAccountVerified = false;
         return;
     }
 
-    grid.innerHTML = teams.map((t) => {
-        const active = t.id === appState.activeTeamId;
-        const verified = t.status === "verified";
-        return `
-            <div onclick="selectActiveTeam('${escapeHtml(t.id)}')" class="cursor-pointer p-4 rounded-2xl border ${active ? "border-emerald-500 bg-emerald-50/40" : "border-slate-200 bg-white"} flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
-                    <img src="${t.logo || BRAND_LOGO_SVG}" class="w-10 h-10 object-contain rounded-lg shrink-0">
-                    <div class="min-w-0">
-                        <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(t.name)}</p>
-                        <p class="text-[11px] text-slate-500 truncate">${escapeHtml(t.category || "-")} • ${escapeHtml(t.city || "-")}</p>
-                    </div>
-                </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${verified ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}">
-                    ${verified ? "Verified" : "Pending"}
-                </span>
+    isGuestMode = false;
+    currentUser = user;
+    const email = user.email.toLowerCase();
+    activeAccountKey = generateAccountKey(email);
+    const accSnap = await getDoc(publicDoc("accounts", activeAccountKey));
+    const accData = accSnap.exists() ? accSnap.data() : null;
+
+    isAdmin = email === ADMIN_EMAIL || accData?.role === "admin";
+    isAccountVerified = isAdmin || accData?.status === "approved";
+
+    applyRoleVisibility();
+    document.getElementById("auth-view").classList.add("hidden");
+    document.getElementById("app-view").classList.remove("hidden");
+
+    if (isAdmin) {
+        unsubAccounts = onSnapshot(publicCol("accounts"), (snap) => {
+            accountsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderAdminUsers();
+        });
+        await refreshAdminTeamsOverview(false);
+        navigate("admin");
+    } else {
+        unsubRoster = subscribeUserTeams(activeAccountKey, (teams) => { userTeams = teams; renderAll(); });
+        const unsubPO = subscribeUserRoster(activeAccountKey, (p) => { playersList = p; renderAll(); }, (o) => { officialsList = o; renderAll(); });
+        const prev = unsubRoster;
+        unsubRoster = () => { prev(); unsubPO(); };
+        navigate(isAccountVerified ? "dashboard" : "klasemen");
+    }
+});
+
+// CRUD Tim
+document.getElementById("form-team").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!activeAccountKey || isGuestMode) return;
+    const teamId = document.getElementById("team-id").value;
+    await saveTeamProfile(activeAccountKey, currentUser.email, {
+        name: document.getElementById("team-name").value.trim(),
+        city: document.getElementById("team-city").value.trim(),
+        category: document.getElementById("team-category").value,
+        manager: document.getElementById("team-manager").value.trim(),
+        managerWa: document.getElementById("team-manager-wa").value.trim(),
+        logo: document.getElementById("team-logo").value || LOGO_URL,
+        address: document.getElementById("team-address").value.trim()
+    }, teamId);
+    toast("Profil tim tersimpan.", "success");
+});
+
+window.prepareNewTeamForm = () => { document.getElementById("form-team").reset(); document.getElementById("team-id").value = ""; };
+
+// CRUD Pemain
+window.openPlayerModal = () => {
+    const teams = isAdmin ? allTeamsAdmin : userTeams;
+    document.getElementById("player-team-id").innerHTML = teams.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+    document.getElementById("player-modal").classList.remove("hidden");
+};
+window.closePlayerModal = () => document.getElementById("player-modal").classList.add("hidden");
+
+document.getElementById("form-player").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const teamId = document.getElementById("player-team-id").value;
+    const teams = isAdmin ? allTeamsAdmin : userTeams;
+    const team = teams.find(t => t.id === teamId);
+    const accKey = team?.ownerAccountKey || activeAccountKey;
+    await savePlayerRecord(accKey, {
+        teamId, teamName: team?.name || "",
+        name: document.getElementById("player-name").value.trim(),
+        number: document.getElementById("player-number").value.trim(),
+        position: document.getElementById("player-position").value,
+        dob: document.getElementById("player-dob").value,
+        nik: document.getElementById("player-nik").value.trim(),
+        photo: document.getElementById("player-photo").value,
+        doc: document.getElementById("player-doc").value,
+        akteKk: document.getElementById("player-akte-kk").value
+    }, document.getElementById("player-id").value);
+    toast("Pemain tersimpan.", "success");
+    closePlayerModal();
+    if (isAdmin) await refreshAdminTeamsOverview(false);
+});
+
+// Admin Klasemen, Jadwal, Highlight
+document.getElementById("form-admin-standing").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await saveStandingManual({
+        competition: document.getElementById("standing-comp").value.trim(),
+        teamName: document.getElementById("standing-team").value.trim(),
+        played: Number(document.getElementById("standing-played").value) || 0,
+        won: Number(document.getElementById("standing-won").value) || 0,
+        drawn: Number(document.getElementById("standing-drawn").value) || 0,
+        lost: Number(document.getElementById("standing-lost").value) || 0,
+        gd: Number(document.getElementById("standing-gd").value) || 0
+    }, document.getElementById("standing-id").value);
+    e.target.reset();
+    document.getElementById("standing-id").value = "";
+    toast("Klasemen diperbarui.", "success");
+});
+
+document.getElementById("form-admin-match").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await saveMatchManual({
+        competition: document.getElementById("match-comp").value.trim(),
+        homeTeam: document.getElementById("match-home").value.trim(),
+        awayTeam: document.getElementById("match-away").value.trim(),
+        datetime: document.getElementById("match-datetime").value.trim(),
+        venue: document.getElementById("match-venue").value.trim(),
+        score: document.getElementById("match-score").value.trim()
+    }, document.getElementById("match-id").value);
+    e.target.reset();
+    document.getElementById("match-id").value = "";
+    toast("Jadwal diperbarui.", "success");
+});
+
+document.getElementById("form-admin-highlight").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const photo = document.getElementById("highlight-photo").value;
+    if (!photo) return toast("Pilih foto highlight dulu.", "error");
+    await saveHighlightPhoto({
+        title: document.getElementById("highlight-title").value.trim(),
+        competition: document.getElementById("highlight-comp").value.trim(),
+        photo,
+        uploadedBy: currentUser?.email || ADMIN_EMAIL
+    });
+    e.target.reset();
+    document.getElementById("highlight-photo").value = "";
+    toast("Highlight foto dipublikasikan.", "success");
+});
+
+window.refreshAdminTeamsOverview = async (showMsg = false) => {
+    const res = await fetchAllTeamsAndPlayersAdmin(currentUser?.email, activeAccountKey);
+    allTeamsAdmin = res.teams;
+    playersList = res.players;
+    officialsList = res.officials;
+    await syncPublicDirectoriesFromAdmin(allTeamsAdmin, playersList);
+    renderAll();
+    if (showMsg) toast("Sinkronisasi direktori publik selesai.", "success");
+};
+
+function renderAdminUsers() {
+    const pending = accountsList.filter(a => a.status !== "approved");
+    document.getElementById("pending-badge").textContent = pending.length;
+    document.getElementById("pending-badge").classList.toggle("hidden", pending.length === 0);
+    document.getElementById("admin-pending-users-list").innerHTML = pending.map(a => `
+        <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs">
+            <span class="font-bold">${esc(a.email)}</span>
+            <button type="button" id="approve-${esc(a.id)}" class="px-3 py-1 bg-emerald-600 text-white rounded-lg font-bold">Izinkan</button>
+        </div>
+    `).join("") || `<p class="text-xs text-slate-400">Tidak ada akun pending.</p>`;
+    pending.forEach(a => {
+        const btn = document.getElementById(`approve-${a.id}`);
+        if (btn) btn.onclick = async () => { await setAccountApprovalAdmin(a.id, "approved"); toast("Akun diizinkan.", "success"); };
+    });
+}
+
+let searchTimer = null;
+window.debouncedRenderPlayers = () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderPlayers, 200); };
+
+window.renderPlayers = () => {
+    const q = (document.getElementById("search-player")?.value || "").toLowerCase();
+    const teamFilter = document.getElementById("filter-player-team")?.value || "ALL";
+    const posFilter = document.getElementById("filter-position")?.value || "ALL";
+    const source = (isAdmin || isAccountVerified) && playersList.length ? playersList : publicBoards.publicPlayers;
+
+    const filtered = source.filter(p =>
+        (!q || (p.name || "").toLowerCase().includes(q) || (p.teamName || "").toLowerCase().includes(q) || String(p.number || "").includes(q)) &&
+        (teamFilter === "ALL" || p.teamId === teamFilter) &&
+        (posFilter === "ALL" || p.position === posFilter)
+    );
+
+    document.getElementById("public-players-grid").innerHTML = filtered.map(p => `
+        <div class="bg-white p-4 rounded-2xl border border-slate-100 flex items-center gap-3 shadow-2xs">
+            <img src="${esc(p.photo || LOGO_URL)}" class="w-12 h-12 rounded-xl object-cover object-top border">
+            <div class="overflow-hidden">
+                <p class="font-bold text-slate-900 text-sm truncate">#${esc(p.number || "-")} ${esc(p.name)}</p>
+                <p class="text-xs text-slate-500 truncate">${esc(p.teamName || "-")} • ${esc(p.position || "-")}</p>
             </div>
-        `;
-    }).join("");
+        </div>
+    `).join("") || `<p class="text-xs text-slate-400">Belum ada pemain terdaftar.</p>`;
 };
 
-window.updateDashboardUI = function() {
-    const teams = appState.isVerifiedAdmin ? appState.adminAllTeamsCache : appState.userTeams;
-    const active = teams.find((t) => t.id === appState.activeTeamId) || teams[0] || null;
-    const players = active ? appState.playersList.filter((p) => p.teamId === active.id) : appState.playersList;
-    const officials = active ? appState.officialsList.filter((o) => o.teamId === active.id) : appState.officialsList;
+function renderAll() {
+    const teamsSource = isAdmin ? allTeamsAdmin : (userTeams.length ? userTeams : publicBoards.publicTeams);
+    const playersSource = (isAdmin || isAccountVerified) && playersList.length ? playersList : publicBoards.publicPlayers;
 
-    document.getElementById("dash-team-name").textContent = active ? active.name : (appState.isVerifiedAdmin ? "Panel Super Admin" : "Dashboard Tim");
-    document.getElementById("dash-team-category").textContent = active?.category || "FANTASISTA EVENT";
-    document.getElementById("dash-team-city").textContent = active?.city || "Kelola tim, pemain, dan official";
-    const dashLogo = document.getElementById("dash-team-logo");
-    if (dashLogo) dashLogo.src = active?.logo || BRAND_LOGO_SVG;
+    document.getElementById("stat-total-tim").textContent = teamsSource.length;
+    document.getElementById("stat-total-pemain").textContent = playersSource.length;
+    document.getElementById("stat-total-jadwal").textContent = publicBoards.matches.length;
+    document.getElementById("stat-total-highlight").textContent = publicBoards.highlights.length;
 
-    document.getElementById("stat-total-pemain").textContent = String(players.length);
-    document.getElementById("stat-total-official").textContent = String(officials.length);
-    document.getElementById("stat-gk").textContent = String(players.filter((p) => String(p.position || "").includes("GK") || String(p.position || "").includes("Kiper")).length);
-    document.getElementById("stat-idcard").textContent = String(players.filter((p) => p.verified).length + officials.filter((o) => o.verified).length);
+    document.getElementById("user-teams-grid").innerHTML = teamsSource.map(t => `
+        <div class="bg-white p-4 rounded-2xl border border-slate-100 flex items-center gap-3">
+            <img src="${esc(t.logo || LOGO_URL)}" class="w-12 h-12 object-contain">
+            <div>
+                <p class="font-bold text-sm text-slate-900">${esc(t.name)}</p>
+                <p class="text-xs text-slate-500">${esc(t.category || "-")} • ${esc(t.city || "-")}</p>
+            </div>
+        </div>
+    `).join("") || `<p class="text-xs text-slate-400">Belum ada tim terdaftar.</p>`;
+
+    const teamOpts = `<option value="ALL">Semua Tim</option>` + teamsSource.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+    const filterTeamEl = document.getElementById("filter-player-team");
+    if (filterTeamEl) filterTeamEl.innerHTML = teamOpts;
+
+    renderPlayers();
+
+    // Klasemen
+    document.getElementById("public-standings-body").innerHTML = publicBoards.standings.map((s, i) => `
+        <tr>
+            <td class="py-2.5 px-4 font-bold">${i + 1}</td>
+            <td class="py-2.5 px-4 font-bold text-slate-900">${esc(s.teamName)}</td>
+            <td class="py-2.5 px-4 text-slate-500">${esc(s.competition)}</td>
+            <td class="py-2.5 px-4 text-center">${s.played || 0}</td>
+            <td class="py-2.5 px-4 text-center">${s.won || 0}</td>
+            <td class="py-2.5 px-4 text-center">${s.drawn || 0}</td>
+            <td class="py-2.5 px-4 text-center">${s.lost || 0}</td>
+            <td class="py-2.5 px-4 text-center">${s.gd || 0}</td>
+            <td class="py-2.5 px-4 text-center font-extrabold text-emerald-700">${s.points || 0}</td>
+        </tr>
+    `).join("") || `<tr><td colspan="9" class="py-6 text-center text-slate-400">Belum ada klasemen.</td></tr>`;
+
+    // Jadwal
+    document.getElementById("public-matches-grid").innerHTML = publicBoards.matches.map(m => `
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs">
+            <p class="text-[10px] font-bold text-amber-700 uppercase">${esc(m.competition)}</p>
+            <p class="font-extrabold text-slate-900 text-sm mt-0.5">${esc(m.homeTeam)} ${m.score ? `<strong>${esc(m.score)}</strong>` : "vs"} ${esc(m.awayTeam)}</p>
+            <p class="text-slate-500 mt-1">${esc(m.datetime)} • ${esc(m.venue)}</p>
+        </div>
+    `).join("") || `<p class="text-xs text-slate-400">Belum ada jadwal.</p>`;
+
+    // Highlight
+    const hlCards = publicBoards.highlights.map(h => `
+        <div class="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-2xs">
+            <img src="${esc(h.photo)}" class="w-full h-44 object-cover">
+            <div class="p-3.5">
+                <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">${esc(h.competition)}</span>
+                <h3 class="font-bold text-slate-900 text-sm mt-1.5">${esc(h.title)}</h3>
+            </div>
+        </div>
+    `).join("");
+    document.getElementById("public-highlights-grid").innerHTML = hlCards || `<p class="text-xs text-slate-400">Belum ada highlight foto.</p>`;
+
+    if (isAdmin) {
+        document.getElementById("admin-standings-list").innerHTML = publicBoards.standings.map(s => `
+            <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg">
+                <span><strong>${esc(s.teamName)}</strong> (${esc(s.competition)}) — ${s.points || 0} pts</span>
+                <button type="button" id="del-st-${esc(s.id)}" class="text-red-600 font-bold">Hapus</button>
+            </div>
+        `).join("");
+        publicBoards.standings.forEach(s => { const b = document.getElementById(`del-st-${s.id}`); if (b) b.onclick = () => deleteStandingManual(s.id); });
+
+        document.getElementById("admin-matches-list").innerHTML = publicBoards.matches.map(m => `
+            <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg">
+                <span>${esc(m.homeTeam)} vs ${esc(m.awayTeam)} (${esc(m.datetime)})</span>
+                <button type="button" id="del-mt-${esc(m.id)}" class="text-red-600 font-bold">Hapus</button>
+            </div>
+        `).join("");
+        publicBoards.matches.forEach(m => { const b = document.getElementById(`del-mt-${m.id}`); if (b) b.onclick = () => deleteMatchManual(m.id); });
+
+        document.getElementById("admin-highlights-list").innerHTML = publicBoards.highlights.map(h => `
+            <div class="border rounded-xl p-2 bg-slate-50">
+                <img src="${esc(h.photo)}" class="w-full h-24 object-cover rounded-lg mb-1.5">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-bold truncate">${esc(h.title)}</span>
+                    <button type="button" id="del-hl-${esc(h.id)}" class="text-red-600 font-bold">Hapus</button>
+                </div>
+            </div>
+        `).join("");
+        publicBoards.highlights.forEach(h => { const b = document.getElementById(`del-hl-${h.id}`); if (b) b.onclick = () => deleteHighlightPhoto(h.id); });
+
+        document.getElementById("admin-teams-grouped-container").innerHTML = allTeamsAdmin.map(t => `
+            <div class="p-3 border rounded-xl flex items-center justify-between text-xs">
+                <div><strong>${esc(t.name)}</strong> • ${esc(t.category || "-")} • Status: ${esc(t.status || "pending")}</div>
+                <button type="button" id="ver-tm-${esc(t.ownerAccountKey)}-${esc(t.id)}" class="px-3 py-1 bg-emerald-600 text-white rounded-lg font-bold">Setujui Tim</button>
+            </div>
+        `).join("");
+        allTeamsAdmin.forEach(t => {
+            const b = document.getElementById(`ver-tm-${t.ownerAccountKey}-${t.id}`);
+            if (b) b.onclick = async () => { await verifyTeamAdmin(t.ownerAccountKey, t.id, "verified"); await refreshAdminTeamsOverview(false); toast("Tim disetujui.", "success"); };
+        });
+    }
+}
+
+window.printSection = (id) => {
+    const el = document.getElementById(id);
+    const area = document.getElementById("print-area");
+    area.innerHTML = el.outerHTML;
+    area.classList.remove("hidden");
+    window.print();
+    area.classList.add("hidden");
+    area.innerHTML = "";
 };
-
-window.renderOfficials = function() {
-    const tbody = document.getElementById("table-officials");
