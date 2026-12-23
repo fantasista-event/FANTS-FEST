@@ -78,7 +78,6 @@
                     <button type="button" id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-2.5 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-700 transition">Daftar Akun</button>
                 </div>
 
-                <!-- Banner Status Akun Manajer -->
                 <div id="auth-status-banner" class="hidden mb-4 p-3.5 rounded-xl border text-xs leading-relaxed"></div>
 
                 <form id="auth-form" class="space-y-4">
@@ -95,8 +94,8 @@
                         <div class="relative">
                             <i data-lucide="lock" class="w-5 h-5 text-slate-400 absolute left-3.5 top-2.5"></i>
                             <input type="password" id="auth-password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full pl-11 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
-                            <button type="button" onclick="togglePasswordVisibility('auth-password', 'auth-password-eye')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
-                                <i id="auth-password-eye" data-lucide="eye" class="w-4 h-4"></i>
+                            <button type="button" onclick="togglePasswordVisibility('auth-password')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
                             </button>
                         </div>
                     </div>
@@ -108,7 +107,7 @@
                 </form>
 
                 <div class="mt-5 pt-4 border-t border-slate-100 text-center">
-                    <p class="text-xs text-slate-400">Setelah daftar, akun berstatus <strong>Menunggu Persetujuan Admin</strong>. Setelah disetujui, status menjadi <strong>Terverifikasi</strong> dan bisa masuk.</p>
+                    <p class="text-xs text-slate-400">Setelah daftar, akun berstatus <strong>Menunggu Persetujuan Admin</strong>. Setelah disetujui, semua email terverifikasi bisa masuk.</p>
                 </div>
             </div>
         </div>
@@ -521,6 +520,23 @@
         function normalizeTeamName(n) { return String(n || '').trim().toLowerCase().replace(/\s+/g, ' '); }
         function parseAgeNumber(s) { const m = String(s || '').match(/(\d+)/); return m ? Number(m[1]) : 999; }
 
+        async function resolveAccountDoc(user) {
+            const email = String(user?.email || '').trim().toLowerCase();
+            const keyByEmail = generateAccountKey(email);
+            const basePath = ['artifacts', appId, 'public', 'data', 'accounts'];
+            try {
+                const sEmail = await getDoc(doc(db, ...basePath, keyByEmail));
+                if (sEmail.exists()) return { id: sEmail.id, data: sEmail.data() };
+            } catch (_) {}
+            if (user?.uid) {
+                try {
+                    const sUid = await getDoc(doc(db, ...basePath, user.uid));
+                    if (sUid.exists()) return { id: sUid.id, data: sUid.data() };
+                } catch (_) {}
+            }
+            return null;
+        }
+
         function findTeamLogoByName(name) {
             const norm = normalizeTeamName(name);
             const pool = isVerifiedAdmin ? adminAllTeamsCache : userTeams;
@@ -615,17 +631,8 @@
                     showToast('Pendaftaran berhasil. Menunggu persetujuan Admin.', 'warning');
                 } else {
                     const cred = await signInWithEmailAndPassword(auth, email, pass);
-                    let acc = null;
-                    try { const snap = await getDoc(ref); acc = snap.exists() ? snap.data() : null; }
-                    catch (permErr) {
-                        if (email !== ADMIN_EMAIL) {
-                            bypassAuthGuard = true;
-                            await signOut(auth);
-                            bypassAuthGuard = false;
-                            setAuthBanner('pending', `<strong>Status: Menunggu Persetujuan Admin</strong><br>Akun <b>${escapeHtml(email)}</b> belum terverifikasi di sistem.`);
-                            return;
-                        }
-                    }
+                    const accEntry = await resolveAccountDoc(cred.user);
+                    const acc = accEntry?.data || null;
                     const isAdmin = email === ADMIN_EMAIL || (acc?.role === 'admin' && acc?.status === 'approved');
                     if (!isAdmin && acc?.status !== 'approved') {
                         bypassAuthGuard = true;
@@ -649,10 +656,10 @@
         onAuthStateChanged(auth, async (user) => {
             if (bypassAuthGuard) return;
             if (!user || !user.email) { document.getElementById('app-view').classList.add('hidden'); document.getElementById('auth-view').classList.remove('hidden'); return; }
-            const email = user.email.trim().toLowerCase(), key = generateAccountKey(email);
-            let acc = null;
-            try { const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', key)); acc = snap.exists() ? snap.data() : null; }
-            catch (e) { acc = null; }
+            const email = user.email.trim().toLowerCase();
+            const accEntry = await resolveAccountDoc(user);
+            const acc = accEntry?.data || null;
+            const key = accEntry?.id || generateAccountKey(email);
             const isAdmin = email === ADMIN_EMAIL || (acc?.role === 'admin' && acc?.status === 'approved');
             if (!isAdmin && acc?.status !== 'approved') {
                 bypassAuthGuard = true; await signOut(auth); bypassAuthGuard = false;
@@ -991,14 +998,17 @@
         function renderAdminUsers() {
             const pend = registeredAccounts.filter(a => a.status !== 'approved'), appr = registeredAccounts.filter(a => a.status === 'approved');
             document.getElementById('admin-stat-total').textContent = registeredAccounts.length; document.getElementById('admin-stat-approved').textContent = appr.length; document.getElementById('admin-stat-pending').textContent = pend.length; document.getElementById('pending-users-inline-count').textContent = pend.length;
-            document.getElementById('admin-pending-users-list').innerHTML = pend.map(a => `<div class="bg-white p-3 rounded-xl border flex justify-between items-center text-xs"><span class="font-bold truncate">${escapeHtml(a.email)}</span><button type="button" onclick="setAccountApproval('${escapeHtml(a.id)}','approved')" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-bold">✓ Verifikasi</button></div>`).join('') || '<p class="text-xs text-slate-400">Tidak ada antrean.</p>';
+            const badge = document.getElementById('pending-badge');
+            if (badge) { badge.textContent = pend.length; badge.classList.toggle('hidden', pend.length === 0); }
+            document.getElementById('admin-pending-users-list').innerHTML = pend.map(a => `<div class="bg-white p-3 rounded-xl border flex justify-between items-center gap-2 text-xs"><span class="font-bold truncate">${escapeHtml(a.email)}</span><div class="flex gap-1.5 shrink-0"><button type="button" onclick="setAccountApproval('${escapeHtml(a.id)}','approved')" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-bold">✓ Verifikasi</button><button type="button" onclick="deleteAccountDoc('${escapeHtml(a.id)}')" class="px-2.5 py-1.5 bg-red-50 text-red-700 rounded-lg font-bold">Hapus</button></div></div>`).join('') || '<p class="text-xs text-slate-400">Tidak ada antrean.</p>';
             const dateSel = document.getElementById('admin-filter-account-date'), dates = [...new Set(appr.map(a => String(a.createdAt || '').slice(0, 10)).filter(Boolean))].sort().reverse();
             if (dateSel) { const prev = dateSel.value; dateSel.innerHTML = '<option value="ALL">Semua Tanggal Akun</option>' + dates.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join(''); if (prev === 'ALL' || dates.includes(prev)) dateSel.value = prev; }
             const f = dateSel?.value || 'ALL', filtered = f === 'ALL' ? appr : appr.filter(a => String(a.createdAt || '').startsWith(f)), groups = {};
             filtered.forEach(a => { const k = String(a.createdAt || '').slice(0, 10) || 'Tanpa Tanggal'; (groups[k] = groups[k] || []).push(a); });
-            document.getElementById('admin-approved-users-grouped').innerHTML = Object.entries(groups).map(([dt, list]) => `<div class="border rounded-xl p-3 bg-slate-50/60"><div class="text-[11px] font-bold text-slate-500 mb-2">${escapeHtml(dt)} (${list.length})</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${list.map(a => `<div class="bg-white px-3 py-2 rounded-lg border flex items-center justify-between gap-2 text-xs"><span class="font-semibold truncate">${escapeHtml(a.email)}</span><span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full text-[10px] font-bold">Terverifikasi</span></div>`).join('')}</div></div>`).join('') || '<p class="text-xs text-slate-400">Belum ada akun terverifikasi.</p>';
+            document.getElementById('admin-approved-users-grouped').innerHTML = Object.entries(groups).map(([dt, list]) => `<div class="border rounded-xl p-3 bg-slate-50/60"><div class="text-[11px] font-bold text-slate-500 mb-2">${escapeHtml(dt)} (${list.length})</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${list.map(a => `<div class="bg-white px-3 py-2 rounded-lg border flex items-center justify-between gap-2 text-xs"><span class="font-semibold truncate">${escapeHtml(a.email)}</span><div class="flex items-center gap-1 shrink-0"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full text-[10px] font-bold">Terverifikasi</span>${String(a.email || '').toLowerCase() !== ADMIN_EMAIL ? `<button type="button" onclick="setAccountApproval('${escapeHtml(a.id)}','pending')" class="px-2 py-0.5 bg-amber-50 text-amber-800 rounded text-[10px] font-bold">Pending</button>` : ''}</div></div>`).join('')}</div></div>`).join('') || '<p class="text-xs text-slate-400">Belum ada akun terverifikasi.</p>';
         }
-        window.setAccountApproval = async (id, status) => { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', id), { status }); };
+        window.setAccountApproval = async (id, status) => { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', id), { status }); showToast(`Status akun diubah ke ${status}.`, 'success'); };
+        window.deleteAccountDoc = async (id) => { if (!await showConfirm('Hapus Akun', 'Hapus dokumen akun ini?')) return; await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', id)); showToast('Akun dihapus.', 'info'); };
 
         window.openAddCompetitionModal = (compId = null) => {
             const c = compId ? competitionsList.find(x => x.id === compId) : null;
