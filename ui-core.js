@@ -1,7 +1,7 @@
-import { ADMIN_EMAIL, auth, db, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, getDoc, setDoc, onSnapshot, publicCol, generateAccountKey } from "./firebase-init.js";
+import { ADMIN_EMAIL, auth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, getDoc, setDoc, onSnapshot, publicCol, userCol, addDoc, updateDoc, deleteDoc, generateAccountKey } from "./firebase-init.js";
 import { subscribePublicBoards, syncPublicDirectoriesFromAdmin, saveStandingManual, deleteStandingManual, saveMatchManual, deleteMatchManual, saveHighlightPhoto, deleteHighlightPhoto, fetchAllTeamsAndPlayersAdmin, setAccountApprovalAdmin, verifyTeamAdmin } from "./admin-sync.js";
-import { subscribeUserTeams, saveTeamProfile, removeTeamProfile } from "./team-crud.js";
-import { subscribeUserRoster, savePlayerRecord, removePlayerRecord } from "./player-official-crud.js";
+import { subscribeUserTeams, saveTeamProfile } from "./team-crud.js";
+import { subscribeUserRoster, savePlayerRecord } from "./player-official-crud.js";
 
 const LOGO_URL = "/FANTS-FEST/icon-192.png";
 document.querySelectorAll("img[data-brand-logo]").forEach(el => { el.src = LOGO_URL; });
@@ -18,9 +18,11 @@ let allTeamsAdmin = [];
 let playersList = [];
 let officialsList = [];
 let accountsList = [];
+let awardsList = [];
 let publicBoards = { standings: [], matches: [], highlights: [], publicTeams: [], publicPlayers: [] };
 let unsubRoster = null;
 let unsubAccounts = null;
+let unsubAwards = null;
 
 function esc(v) {
     return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -36,7 +38,6 @@ function toast(msg, type = "info") {
     setTimeout(() => el.remove(), 2800);
 }
 
-// Kompresi gambar agresif untuk Firestore (foto, dokumen, highlight, logo)
 window.handleCompressedImageUpload = function(input, hiddenId, previewId, kind = "photo") {
     const file = input.files?.[0];
     if (!file || !file.type.startsWith("image/")) return toast("Pilih file gambar valid.", "error");
@@ -99,8 +100,8 @@ window.exitGuestToAuth = () => {
 };
 
 window.handleLogout = async () => {
-    if (unsubRoster) { unsubRoster(); unsubRoster = null; }
-    if (unsubAccounts) { unsubAccounts(); unsubAccounts = null; }
+    [unsubRoster, unsubAccounts, unsubAwards].forEach(u => u && u());
+    unsubRoster = unsubAccounts = unsubAwards = null;
     await signOut(auth);
     exitGuestToAuth();
 };
@@ -143,9 +144,15 @@ document.getElementById("auth-form").addEventListener("submit", async (e) => {
     try {
         if (authMode === "register") {
             await createUserWithEmailAndPassword(auth, email, pass);
-            await setDoc(publicDoc("accounts", accKey), { email, role: "user", status: "pending", createdAt: new Date().toISOString() });
+            await setDoc(publicCol("accounts").firestore ? null : null, {});
+        } catch {}
+        if (authMode === "register") {
+            const { doc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+            await setDoc(doc(auth.app.options ? (await import("./firebase-init.js")).db : null, "artifacts", (await import("./firebase-init.js")).APP_ID, "public", "data", "accounts", accKey), {
+                email, role: "user", status: "pending", createdAt: new Date().toISOString()
+            });
             await signOut(auth);
-            toast("Akun terdaftar. Anda tetap bisa melihat data publik sambil menunggu verifikasi.", "success");
+            toast("Akun terdaftar. Mode tamu aktif sambil menunggu verifikasi admin.", "success");
             enterGuestMode();
             return;
         }
@@ -155,35 +162,32 @@ document.getElementById("auth-form").addEventListener("submit", async (e) => {
     }
 });
 
-// Publik boards (selalu aktif)
-subscribePublicBoards((boards) => {
-    publicBoards = boards;
-    renderAll();
-});
+subscribePublicBoards((boards) => { publicBoards = boards; renderAll(); });
 
-// Kompetisi dropdown
 onSnapshot(publicCol("competitions"), (snap) => {
     const sel = document.getElementById("team-category");
     const items = snap.docs.map(d => d.data());
     sel.innerHTML = `<option value="">-- Pilih Kompetisi --</option>` + items.map(c => `<option value="${esc(`${c.name} (${c.ageGroup})`)}">${esc(`${c.name} (${c.ageGroup})`)}</option>`).join("");
 });
 
-onAuthStateChanged(auth, async (user) => {
-    if (unsubRoster) { unsubRoster(); unsubRoster = null; }
-    if (unsubAccounts) { unsubAccounts(); unsubAccounts = null; }
+unsubAwards = onSnapshot(publicCol("awards"), (snap) => {
+    awardsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderAwards();
+});
 
-    if (!user) {
-        currentUser = null;
-        isAdmin = false;
-        isAccountVerified = false;
-        return;
-    }
+onAuthStateChanged(auth, async (user) => {
+    [unsubRoster, unsubAccounts].forEach(u => u && u());
+    unsubRoster = unsubAccounts = null;
+
+    if (!user) { currentUser = null; isAdmin = false; isAccountVerified = false; return; }
 
     isGuestMode = false;
     currentUser = user;
     const email = user.email.toLowerCase();
     activeAccountKey = generateAccountKey(email);
-    const accSnap = await getDoc(publicDoc("accounts", activeAccountKey));
+    const { doc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+    const { db, APP_ID } = await import("./firebase-init.js");
+    const accSnap = await getDoc(doc(db, "artifacts", APP_ID, "public", "data", "accounts", activeAccountKey));
     const accData = accSnap.exists() ? accSnap.data() : null;
 
     isAdmin = email === ADMIN_EMAIL || accData?.role === "admin";
@@ -201,10 +205,9 @@ onAuthStateChanged(auth, async (user) => {
         await refreshAdminTeamsOverview(false);
         navigate("admin");
     } else {
-        unsubRoster = subscribeUserTeams(activeAccountKey, (teams) => { userTeams = teams; renderAll(); });
-        const unsubPO = subscribeUserRoster(activeAccountKey, (p) => { playersList = p; renderAll(); }, (o) => { officialsList = o; renderAll(); });
-        const prev = unsubRoster;
-        unsubRoster = () => { prev(); unsubPO(); };
+        const u1 = subscribeUserTeams(activeAccountKey, (teams) => { userTeams = teams; renderAll(); });
+        const u2 = subscribeUserRoster(activeAccountKey, (p) => { playersList = p; renderAll(); }, (o) => { officialsList = o; renderAll(); });
+        unsubRoster = () => { u1(); u2(); };
         navigate(isAccountVerified ? "dashboard" : "klasemen");
     }
 });
@@ -225,7 +228,6 @@ document.getElementById("form-team").addEventListener("submit", async (e) => {
     }, teamId);
     toast("Profil tim tersimpan.", "success");
 });
-
 window.prepareNewTeamForm = () => { document.getElementById("form-team").reset(); document.getElementById("team-id").value = ""; };
 
 // CRUD Pemain
@@ -258,6 +260,26 @@ document.getElementById("form-player").addEventListener("submit", async (e) => {
     if (isAdmin) await refreshAdminTeamsOverview(false);
 });
 
+// CRUD Official
+window.openOfficialModal = () => { document.getElementById("form-official").reset(); document.getElementById("official-modal").classList.remove("hidden"); };
+window.closeOfficialModal = () => document.getElementById("official-modal").classList.add("hidden");
+
+document.getElementById("form-official").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!activeAccountKey || isGuestMode) return;
+    const team = (isAdmin ? allTeamsAdmin : userTeams)[0];
+    await addDoc(userCol(activeAccountKey, "officials"), {
+        teamId: team?.id || "", teamName: team?.name || "",
+        name: document.getElementById("official-name").value.trim(),
+        role: document.getElementById("official-role").value,
+        license: document.getElementById("official-license").value.trim(),
+        photo: document.getElementById("official-photo").value || "",
+        verified: false, createdAt: new Date().toISOString()
+    });
+    toast("Official tersimpan.", "success");
+    closeOfficialModal();
+});
+
 // Admin Klasemen, Jadwal, Highlight
 document.getElementById("form-admin-standing").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -271,7 +293,6 @@ document.getElementById("form-admin-standing").addEventListener("submit", async 
         gd: Number(document.getElementById("standing-gd").value) || 0
     }, document.getElementById("standing-id").value);
     e.target.reset();
-    document.getElementById("standing-id").value = "";
     toast("Klasemen diperbarui.", "success");
 });
 
@@ -286,7 +307,6 @@ document.getElementById("form-admin-match").addEventListener("submit", async (e)
         score: document.getElementById("match-score").value.trim()
     }, document.getElementById("match-id").value);
     e.target.reset();
-    document.getElementById("match-id").value = "";
     toast("Jadwal diperbarui.", "success");
 });
 
@@ -297,11 +317,9 @@ document.getElementById("form-admin-highlight").addEventListener("submit", async
     await saveHighlightPhoto({
         title: document.getElementById("highlight-title").value.trim(),
         competition: document.getElementById("highlight-comp").value.trim(),
-        photo,
-        uploadedBy: currentUser?.email || ADMIN_EMAIL
+        photo, uploadedBy: currentUser?.email || ADMIN_EMAIL
     });
     e.target.reset();
-    document.getElementById("highlight-photo").value = "";
     toast("Highlight foto dipublikasikan.", "success");
 });
 
@@ -326,8 +344,8 @@ function renderAdminUsers() {
         </div>
     `).join("") || `<p class="text-xs text-slate-400">Tidak ada akun pending.</p>`;
     pending.forEach(a => {
-        const btn = document.getElementById(`approve-${a.id}`);
-        if (btn) btn.onclick = async () => { await setAccountApprovalAdmin(a.id, "approved"); toast("Akun diizinkan.", "success"); };
+        const b = document.getElementById(`approve-${a.id}`);
+        if (b) b.onclick = async () => { await setAccountApprovalAdmin(a.id, "approved"); toast("Akun diizinkan.", "success"); };
     });
 }
 
@@ -357,6 +375,64 @@ window.renderPlayers = () => {
     `).join("") || `<p class="text-xs text-slate-400">Belum ada pemain terdaftar.</p>`;
 };
 
+function renderIdCards() {
+    const teams = isAdmin ? allTeamsAdmin : userTeams;
+    const cards = [
+        ...playersList.filter(p => isAdmin || p.verified).map(p => ({ person: p, type: "PEMAIN", team: teams.find(t => t.id === p.teamId) || teams[0] })),
+        ...officialsList.filter(o => isAdmin || o.verified).map(o => ({ person: o, type: "OFFICIAL", team: teams.find(t => t.id === o.teamId) || teams[0] }))
+    ];
+    document.getElementById("idcard-print-container").innerHTML = cards.map(({ person, type, team }) => `
+        <div style="width:72mm;height:110mm;background:#fff;border:2px solid #b45309;border-radius:11px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;">
+            <div style="padding:7px 10px;background:linear-gradient(135deg,#09090b 0%,#b45309 85%,#f59e0b 100%);color:#fde047;font-size:9px;font-weight:900;">FANTASISTA EVENT • ID CARD B2</div>
+            <div style="padding:8px;text-align:center;">
+                <img src="${esc(person.photo || LOGO_URL)}" style="width:24mm;height:28mm;object-fit:cover;object-position:top;border-radius:8px;border:2px solid #d97706;margin:0 auto 6px;">
+                <div style="font-size:8px;font-weight:800;color:#059669;">${esc(type)}</div>
+                <div style="font-size:11px;font-weight:900;color:#0f172a;">${esc(person.name)}</div>
+                <div style="font-size:8px;color:#b45309;font-weight:700;">${esc(team?.name || "-")}</div>
+                <div style="margin-top:6px;padding:3px;background:#18181b;color:#fde047;font-size:7.5px;border-radius:6px;">${esc(team?.category || "KOMPETISI")}</div>
+            </div>
+            <div style="padding:4px 10px;background:#09090b;color:#34d399;font-size:7.5px;font-weight:700;text-align:center;">${person.verified ? "TERVERIFIKASI" : "PENDING"}</div>
+        </div>
+    `).join("") || `<p class="text-xs text-slate-400">Belum ada ID Card terverifikasi.</p>`;
+}
+
+window.renderDspDocument = () => {
+    const teamId = document.getElementById("dsp-team-select").value;
+    const teams = isAdmin ? allTeamsAdmin : userTeams;
+    const team = teams.find(t => t.id === teamId) || teams[0];
+    const roster = playersList.filter(p => !team || p.teamId === team.id);
+    document.getElementById("dsp-document").innerHTML = `
+        <h2 class="text-base font-extrabold uppercase mb-2">DSP — ${esc(team?.name || "TIM")} (${esc(team?.category || "-")})</h2>
+        <table class="w-full border-collapse border text-xs">
+            <thead><tr class="bg-slate-100"><th class="border p-1.5">No</th><th class="border p-1.5">Pgg</th><th class="border p-1.5">Nama</th><th class="border p-1.5">Posisi</th></tr></thead>
+            <tbody>${roster.map((p, i) => `<tr><td class="border p-1.5 text-center">${i + 1}</td><td class="border p-1.5 text-center">${esc(p.number || "-")}</td><td class="border p-1.5">${esc(p.name)}</td><td class="border p-1.5 text-center">${esc(p.position)}</td></tr>`).join("")}</tbody>
+        </table>
+    `;
+};
+
+window.renderPengesahan = () => {
+    const teamId = document.getElementById("pengesahan-team-select").value;
+    const teams = isAdmin ? allTeamsAdmin : userTeams;
+    const team = teams.find(t => t.id === teamId) || teams[0];
+    const roster = playersList.filter(p => !team || p.teamId === team.id);
+    document.getElementById("pengesahan-document").innerHTML = `
+        <h2 class="text-base font-extrabold uppercase mb-2">FORMULIR PENGESAHAN TIM — ${esc(team?.name || "TIM")}</h2>
+        <table class="w-full border-collapse border text-xs">
+            <thead><tr class="bg-slate-100"><th class="border p-1.5">No</th><th class="border p-1.5">Nama</th><th class="border p-1.5">Posisi</th><th class="border p-1.5">Status</th></tr></thead>
+            <tbody>${roster.map((p, i) => `<tr style="${!p.verified ? "background:#fef2f2;color:#dc2626;" : ""}"><td class="border p-1.5 text-center">${i + 1}</td><td class="border p-1.5 font-bold">${esc(p.name)}</td><td class="border p-1.5 text-center">${esc(p.position)}</td><td class="border p-1.5 text-center">${p.verified ? "TERVERIFIKASI" : "BELUM VERIFIKASI"}</td></tr>`).join("")}</tbody>
+        </table>
+    `;
+};
+
+function renderAwards() {
+    document.getElementById("awards-grouped-container").innerHTML = awardsList.map(a => `
+        <div class="bg-white p-4 rounded-2xl border flex items-center justify-between text-xs">
+            <div><p class="font-bold text-slate-900">${esc(a.title)}</p><p class="text-slate-500">${esc(a.teamName || "-")} • ${esc(a.description || "-")}</p></div>
+            <a href="${esc(a.pdfData)}" download="${esc(a.fileName || "Penghargaan.pdf")}" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-bold">Unduh PDF</a>
+        </div>
+    `).join("") || `<p class="text-xs text-slate-400">Belum ada penghargaan PDF.</p>`;
+}
+
 function renderAll() {
     const teamsSource = isAdmin ? allTeamsAdmin : (userTeams.length ? userTeams : publicBoards.publicTeams);
     const playersSource = (isAdmin || isAccountVerified) && playersList.length ? playersList : publicBoards.publicPlayers;
@@ -369,35 +445,31 @@ function renderAll() {
     document.getElementById("user-teams-grid").innerHTML = teamsSource.map(t => `
         <div class="bg-white p-4 rounded-2xl border border-slate-100 flex items-center gap-3">
             <img src="${esc(t.logo || LOGO_URL)}" class="w-12 h-12 object-contain">
-            <div>
-                <p class="font-bold text-sm text-slate-900">${esc(t.name)}</p>
-                <p class="text-xs text-slate-500">${esc(t.category || "-")} • ${esc(t.city || "-")}</p>
-            </div>
+            <div><p class="font-bold text-sm text-slate-900">${esc(t.name)}</p><p class="text-xs text-slate-500">${esc(t.category || "-")} • ${esc(t.city || "-")}</p></div>
         </div>
     `).join("") || `<p class="text-xs text-slate-400">Belum ada tim terdaftar.</p>`;
 
-    const teamOpts = `<option value="ALL">Semua Tim</option>` + teamsSource.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+    const teamOpts = teamsSource.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
     const filterTeamEl = document.getElementById("filter-player-team");
-    if (filterTeamEl) filterTeamEl.innerHTML = teamOpts;
+    if (filterTeamEl) filterTeamEl.innerHTML = `<option value="ALL">Semua Tim</option>` + teamOpts;
+    const dspSel = document.getElementById("dsp-team-select");
+    if (dspSel) dspSel.innerHTML = teamOpts;
+    const pengSel = document.getElementById("pengesahan-team-select");
+    if (pengSel) pengSel.innerHTML = teamOpts;
+
+    document.getElementById("table-officials").innerHTML = officialsList.map(o => `
+        <tr><td class="py-2 px-3 font-bold">${esc(o.name)}</td><td class="py-2 px-3">${esc(o.role)}</td><td class="py-2 px-3">${esc(o.license || "-")}</td><td class="py-2 px-3">${o.verified ? "SAH" : "PENDING"}</td><td class="py-2 px-3 text-right">-</td></tr>
+    `).join("");
 
     renderPlayers();
+    renderIdCards();
+    window.renderDspDocument();
+    window.renderPengesahan();
 
-    // Klasemen
     document.getElementById("public-standings-body").innerHTML = publicBoards.standings.map((s, i) => `
-        <tr>
-            <td class="py-2.5 px-4 font-bold">${i + 1}</td>
-            <td class="py-2.5 px-4 font-bold text-slate-900">${esc(s.teamName)}</td>
-            <td class="py-2.5 px-4 text-slate-500">${esc(s.competition)}</td>
-            <td class="py-2.5 px-4 text-center">${s.played || 0}</td>
-            <td class="py-2.5 px-4 text-center">${s.won || 0}</td>
-            <td class="py-2.5 px-4 text-center">${s.drawn || 0}</td>
-            <td class="py-2.5 px-4 text-center">${s.lost || 0}</td>
-            <td class="py-2.5 px-4 text-center">${s.gd || 0}</td>
-            <td class="py-2.5 px-4 text-center font-extrabold text-emerald-700">${s.points || 0}</td>
-        </tr>
+        <tr><td class="py-2.5 px-4 font-bold">${i + 1}</td><td class="py-2.5 px-4 font-bold">${esc(s.teamName)}</td><td class="py-2.5 px-4 text-slate-500">${esc(s.competition)}</td><td class="py-2.5 px-4 text-center">${s.played || 0}</td><td class="py-2.5 px-4 text-center">${s.won || 0}</td><td class="py-2.5 px-4 text-center">${s.drawn || 0}</td><td class="py-2.5 px-4 text-center">${s.lost || 0}</td><td class="py-2.5 px-4 text-center">${s.gd || 0}</td><td class="py-2.5 px-4 text-center font-extrabold text-emerald-700">${s.points || 0}</td></tr>
     `).join("") || `<tr><td colspan="9" class="py-6 text-center text-slate-400">Belum ada klasemen.</td></tr>`;
 
-    // Jadwal
     document.getElementById("public-matches-grid").innerHTML = publicBoards.matches.map(m => `
         <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs">
             <p class="text-[10px] font-bold text-amber-700 uppercase">${esc(m.competition)}</p>
@@ -406,56 +478,25 @@ function renderAll() {
         </div>
     `).join("") || `<p class="text-xs text-slate-400">Belum ada jadwal.</p>`;
 
-    // Highlight
-    const hlCards = publicBoards.highlights.map(h => `
+    document.getElementById("public-highlights-grid").innerHTML = publicBoards.highlights.map(h => `
         <div class="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-2xs">
             <img src="${esc(h.photo)}" class="w-full h-44 object-cover">
-            <div class="p-3.5">
-                <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">${esc(h.competition)}</span>
-                <h3 class="font-bold text-slate-900 text-sm mt-1.5">${esc(h.title)}</h3>
-            </div>
+            <div class="p-3.5"><span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">${esc(h.competition)}</span><h3 class="font-bold text-slate-900 text-sm mt-1.5">${esc(h.title)}</h3></div>
         </div>
-    `).join("");
-    document.getElementById("public-highlights-grid").innerHTML = hlCards || `<p class="text-xs text-slate-400">Belum ada highlight foto.</p>`;
+    `).join("") || `<p class="text-xs text-slate-400">Belum ada highlight foto.</p>`;
 
     if (isAdmin) {
-        document.getElementById("admin-standings-list").innerHTML = publicBoards.standings.map(s => `
-            <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg">
-                <span><strong>${esc(s.teamName)}</strong> (${esc(s.competition)}) — ${s.points || 0} pts</span>
-                <button type="button" id="del-st-${esc(s.id)}" class="text-red-600 font-bold">Hapus</button>
-            </div>
-        `).join("");
+        document.getElementById("admin-standings-list").innerHTML = publicBoards.standings.map(s => `<div class="flex justify-between bg-slate-50 px-3 py-2 rounded-lg"><span><strong>${esc(s.teamName)}</strong> (${esc(s.competition)}) — ${s.points || 0} pts</span><button type="button" id="del-st-${esc(s.id)}" class="text-red-600 font-bold">Hapus</button></div>`).join("");
         publicBoards.standings.forEach(s => { const b = document.getElementById(`del-st-${s.id}`); if (b) b.onclick = () => deleteStandingManual(s.id); });
 
-        document.getElementById("admin-matches-list").innerHTML = publicBoards.matches.map(m => `
-            <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg">
-                <span>${esc(m.homeTeam)} vs ${esc(m.awayTeam)} (${esc(m.datetime)})</span>
-                <button type="button" id="del-mt-${esc(m.id)}" class="text-red-600 font-bold">Hapus</button>
-            </div>
-        `).join("");
+        document.getElementById("admin-matches-list").innerHTML = publicBoards.matches.map(m => `<div class="flex justify-between bg-slate-50 px-3 py-2 rounded-lg"><span>${esc(m.homeTeam)} vs ${esc(m.awayTeam)} (${esc(m.datetime)})</span><button type="button" id="del-mt-${esc(m.id)}" class="text-red-600 font-bold">Hapus</button></div>`).join("");
         publicBoards.matches.forEach(m => { const b = document.getElementById(`del-mt-${m.id}`); if (b) b.onclick = () => deleteMatchManual(m.id); });
 
-        document.getElementById("admin-highlights-list").innerHTML = publicBoards.highlights.map(h => `
-            <div class="border rounded-xl p-2 bg-slate-50">
-                <img src="${esc(h.photo)}" class="w-full h-24 object-cover rounded-lg mb-1.5">
-                <div class="flex items-center justify-between text-xs">
-                    <span class="font-bold truncate">${esc(h.title)}</span>
-                    <button type="button" id="del-hl-${esc(h.id)}" class="text-red-600 font-bold">Hapus</button>
-                </div>
-            </div>
-        `).join("");
+        document.getElementById("admin-highlights-list").innerHTML = publicBoards.highlights.map(h => `<div class="border rounded-xl p-2 bg-slate-50"><img src="${esc(h.photo)}" class="w-full h-24 object-cover rounded-lg mb-1.5"><div class="flex justify-between text-xs"><span class="font-bold truncate">${esc(h.title)}</span><button type="button" id="del-hl-${esc(h.id)}" class="text-red-600 font-bold">Hapus</button></div></div>`).join("");
         publicBoards.highlights.forEach(h => { const b = document.getElementById(`del-hl-${h.id}`); if (b) b.onclick = () => deleteHighlightPhoto(h.id); });
 
-        document.getElementById("admin-teams-grouped-container").innerHTML = allTeamsAdmin.map(t => `
-            <div class="p-3 border rounded-xl flex items-center justify-between text-xs">
-                <div><strong>${esc(t.name)}</strong> • ${esc(t.category || "-")} • Status: ${esc(t.status || "pending")}</div>
-                <button type="button" id="ver-tm-${esc(t.ownerAccountKey)}-${esc(t.id)}" class="px-3 py-1 bg-emerald-600 text-white rounded-lg font-bold">Setujui Tim</button>
-            </div>
-        `).join("");
-        allTeamsAdmin.forEach(t => {
-            const b = document.getElementById(`ver-tm-${t.ownerAccountKey}-${t.id}`);
-            if (b) b.onclick = async () => { await verifyTeamAdmin(t.ownerAccountKey, t.id, "verified"); await refreshAdminTeamsOverview(false); toast("Tim disetujui.", "success"); };
-        });
+        document.getElementById("admin-teams-grouped-container").innerHTML = allTeamsAdmin.map(t => `<div class="p-3 border rounded-xl flex items-center justify-between text-xs"><div><strong>${esc(t.name)}</strong> • ${esc(t.category || "-")} • Status: ${esc(t.status || "pending")}</div><button type="button" id="ver-tm-${esc(t.ownerAccountKey)}-${esc(t.id)}" class="px-3 py-1 bg-emerald-600 text-white rounded-lg font-bold">Setujui Tim</button></div>`).join("");
+        allTeamsAdmin.forEach(t => { const b = document.getElementById(`ver-tm-${t.ownerAccountKey}-${t.id}`); if (b) b.onclick = async () => { await verifyTeamAdmin(t.ownerAccountKey, t.id, "verified"); await refreshAdminTeamsOverview(false); toast("Tim disetujui.", "success"); }; });
     }
 }
 
@@ -467,4 +508,16 @@ window.printSection = (id) => {
     window.print();
     area.classList.add("hidden");
     area.innerHTML = "";
+};
+
+window.saveColoredPdf = async (elementId, prefix) => {
+    const el = document.getElementById(elementId);
+    if (!el || typeof window.html2pdf === "undefined") return;
+    await window.html2pdf().set({
+        margin: [8, 8, 8, 8],
+        filename: `${prefix}_${new Date().toISOString().slice(0, 10)}.pdf`,
+        image: { type: "jpeg", quality: 0.95 },
+        html2canvas: { scale: 2, backgroundColor: "#ffffff" },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+    }).from(el).save();
 };
