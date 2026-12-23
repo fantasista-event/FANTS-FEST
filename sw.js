@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fantasista-event-v3';
+const CACHE_NAME = 'fantasista-event-v4';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -20,21 +20,13 @@ const BYPASS_HOSTS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)));
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      )
-    )
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
   );
   self.clients.claim();
 });
@@ -46,41 +38,39 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   const isSameOrigin = url.origin === self.location.origin;
 
-  if (!isSameOrigin && BYPASS_HOSTS.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`))) {
+  if (
+    isSameOrigin &&
+    (url.pathname.endsWith('/sitemap.xml') ||
+      url.pathname.endsWith('/robots.txt') ||
+      /\/google[a-z0-9]+\.html$/i.test(url.pathname))
+  ) {
     return;
   }
 
-  // Network-first untuk navigasi HTML agar pembaruan UI cepat terlihat
+  if (!isSameOrigin && BYPASS_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`))) {
+    return;
+  }
+
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          }
-          return response;
+        .then((res) => {
+          if (res && res.ok) caches.open(CACHE_NAME).then((c) => c.put('./index.html', res.clone()));
+          return res;
         })
         .catch(() => caches.match('./index.html'))
     );
     return;
   }
 
-  // Stale-while-revalidate untuk aset statis same-origin
   if (isSameOrigin) {
     event.respondWith(
       caches.match(request).then((cached) => {
-        const networkFetch = fetch(request)
-          .then((response) => {
-            if (response && response.ok) {
-              const copy = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          })
-          .catch(() => cached);
-
-        return cached || networkFetch;
+        const net = fetch(request).then((res) => {
+          if (res && res.ok) caches.open(CACHE_NAME).then((c) => c.put(request, res.clone()));
+          return res;
+        }).catch(() => cached);
+        return cached || net;
       })
     );
   }
