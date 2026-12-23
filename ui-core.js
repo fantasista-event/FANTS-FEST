@@ -1,10 +1,13 @@
-import { ADMIN_EMAIL, auth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, getDoc, setDoc, onSnapshot, publicCol, userCol, addDoc, updateDoc, deleteDoc, generateAccountKey } from "./firebase-init.js";
+import { ADMIN_EMAIL, auth, db, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, doc, getDoc, setDoc, onSnapshot, publicCol, userCol, addDoc, generateAccountKey } from "./firebase-init.js";
 import { subscribePublicBoards, syncPublicDirectoriesFromAdmin, saveStandingManual, deleteStandingManual, saveMatchManual, deleteMatchManual, saveHighlightPhoto, deleteHighlightPhoto, fetchAllTeamsAndPlayersAdmin, setAccountApprovalAdmin, verifyTeamAdmin } from "./admin-sync.js";
 import { subscribeUserTeams, saveTeamProfile } from "./team-crud.js";
 import { subscribeUserRoster, savePlayerRecord } from "./player-official-crud.js";
 
-const LOGO_URL = "/FANTS-FEST/icon-192.png";
-document.querySelectorAll("img[data-brand-logo]").forEach(el => { el.src = LOGO_URL; });
+const LOGO_URL = "./icon-192.png";
+document.querySelectorAll("img[data-brand-logo]").forEach(el => {
+    el.src = LOGO_URL;
+    el.onerror = () => { el.style.display = "none"; };
+});
 
 let authMode = "login";
 let isGuestMode = false;
@@ -80,6 +83,10 @@ window.handleCompressedImageUpload = function(input, hiddenId, previewId, kind =
 window.switchAuthTab = (mode) => {
     authMode = mode;
     document.getElementById("auth-submit-btn").textContent = mode === "login" ? "Masuk ke Sistem" : "Daftarkan Akun Baru";
+    document.getElementById("tab-login")?.classList.toggle("bg-white", mode === "login");
+    document.getElementById("tab-login")?.classList.toggle("text-emerald-700", mode === "login");
+    document.getElementById("tab-register")?.classList.toggle("bg-white", mode === "register");
+    document.getElementById("tab-register")?.classList.toggle("text-emerald-700", mode === "register");
 };
 
 window.enterGuestMode = () => {
@@ -110,10 +117,10 @@ function applyRoleVisibility() {
     const canWriteRoster = !isGuestMode && (isAdmin || isAccountVerified);
     document.querySelectorAll("[data-auth-only]").forEach(el => el.classList.toggle("hidden", isGuestMode));
     document.querySelectorAll("[data-verified-only]").forEach(el => el.classList.toggle("hidden", !canWriteRoster));
-    document.getElementById("nav-admin").classList.toggle("hidden", !isAdmin);
-    document.getElementById("guest-readonly-banner").classList.toggle("hidden", canWriteRoster);
-    document.getElementById("btn-logout-account").classList.toggle("hidden", isGuestMode);
-    document.getElementById("btn-back-login").classList.toggle("hidden", !isGuestMode);
+    document.getElementById("nav-admin")?.classList.toggle("hidden", !isAdmin);
+    document.getElementById("guest-readonly-banner")?.classList.toggle("hidden", canWriteRoster);
+    document.getElementById("btn-logout-account")?.classList.toggle("hidden", isGuestMode);
+    document.getElementById("btn-back-login")?.classList.toggle("hidden", !isGuestMode);
 
     document.getElementById("user-email-display").textContent = isGuestMode ? "tamu@publik" : (currentUser?.email || "-");
     document.getElementById("user-role-display").textContent = isAdmin ? "Super Admin" : isAccountVerified ? "Manajer Terverifikasi" : "Mode Tamu / Menunggu Verifikasi";
@@ -122,7 +129,7 @@ function applyRoleVisibility() {
 
 window.navigate = (sec) => {
     if (sec === "admin" && !isAdmin) return toast("Akses khusus Admin.", "error");
-    if (["dsp", "idcard", "pengesahan", "penghargaan"].includes(sec) && isGuestMode) return toast("Login diperlukan.", "warning");
+    if (["dsp", "idcard", "pengesahan", "penghargaan"].includes(sec) && isGuestMode) return toast("Login diperlukan.", "info");
     ["dashboard", "tim", "pemain", "klasemen", "highlight", "dsp", "idcard", "pengesahan", "penghargaan", "admin"].forEach(id => {
         document.getElementById(`sec-${id}`)?.classList.toggle("hidden", id !== sec);
     });
@@ -131,26 +138,29 @@ window.navigate = (sec) => {
 };
 
 window.toggleMobileMenu = () => {
-    document.getElementById("sidebar").classList.toggle("-translate-x-full");
-    document.getElementById("sidebar-backdrop").classList.toggle("hidden");
+    document.getElementById("sidebar")?.classList.toggle("-translate-x-full");
+    document.getElementById("sidebar-backdrop")?.classList.toggle("hidden");
 };
-document.getElementById("mobile-menu-btn").addEventListener("click", window.toggleMobileMenu);
+document.getElementById("mobile-menu-btn")?.addEventListener("click", window.toggleMobileMenu);
 
-document.getElementById("auth-form").addEventListener("submit", async (e) => {
+document.getElementById("auth-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const email = document.getElementById("auth-email").value.trim().toLowerCase();
     const pass = document.getElementById("auth-password").value;
     const accKey = generateAccountKey(email);
+    const btn = document.getElementById("auth-submit-btn");
+    if (btn) btn.disabled = true;
+
     try {
         if (authMode === "register") {
-            await createUserWithEmailAndPassword(auth, email, pass);
-            await setDoc(publicCol("accounts").firestore ? null : null, {});
-        } catch {}
-        if (authMode === "register") {
-            const { doc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
-            await setDoc(doc(auth.app.options ? (await import("./firebase-init.js")).db : null, "artifacts", (await import("./firebase-init.js")).APP_ID, "public", "data", "accounts", accKey), {
-                email, role: "user", status: "pending", createdAt: new Date().toISOString()
-            });
+            const cred = await createUserWithEmailAndPassword(auth, email, pass);
+            await setDoc(doc(db, "artifacts", "fantasista-event-prod", "public", "data", "accounts", accKey), {
+                uid: cred.user.uid,
+                email,
+                role: "user",
+                status: "pending",
+                createdAt: new Date().toISOString()
+            }, { merge: true });
             await signOut(auth);
             toast("Akun terdaftar. Mode tamu aktif sambil menunggu verifikasi admin.", "success");
             enterGuestMode();
@@ -158,7 +168,9 @@ document.getElementById("auth-form").addEventListener("submit", async (e) => {
         }
         await signInWithEmailAndPassword(auth, email, pass);
     } catch (err) {
-        toast(err.message || "Gagal autentikasi.", "error");
+        toast(err?.message || "Gagal autentikasi.", "error");
+    } finally {
+        if (btn) btn.disabled = false;
     }
 });
 
@@ -166,6 +178,7 @@ subscribePublicBoards((boards) => { publicBoards = boards; renderAll(); });
 
 onSnapshot(publicCol("competitions"), (snap) => {
     const sel = document.getElementById("team-category");
+    if (!sel) return;
     const items = snap.docs.map(d => d.data());
     sel.innerHTML = `<option value="">-- Pilih Kompetisi --</option>` + items.map(c => `<option value="${esc(`${c.name} (${c.ageGroup})`)}">${esc(`${c.name} (${c.ageGroup})`)}</option>`).join("");
 });
@@ -179,16 +192,25 @@ onAuthStateChanged(auth, async (user) => {
     [unsubRoster, unsubAccounts].forEach(u => u && u());
     unsubRoster = unsubAccounts = null;
 
-    if (!user) { currentUser = null; isAdmin = false; isAccountVerified = false; return; }
+    if (!user) {
+        currentUser = null;
+        isAdmin = false;
+        isAccountVerified = false;
+        return;
+    }
 
     isGuestMode = false;
     currentUser = user;
-    const email = user.email.toLowerCase();
+    const email = (user.email || "").toLowerCase();
     activeAccountKey = generateAccountKey(email);
-    const { doc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
-    const { db, APP_ID } = await import("./firebase-init.js");
-    const accSnap = await getDoc(doc(db, "artifacts", APP_ID, "public", "data", "accounts", activeAccountKey));
-    const accData = accSnap.exists() ? accSnap.data() : null;
+
+    let accData = null;
+    try {
+        const accSnap = await getDoc(doc(db, "artifacts", "fantasista-event-prod", "public", "data", "accounts", activeAccountKey));
+        accData = accSnap.exists() ? accSnap.data() : null;
+    } catch (err) {
+        console.warn("Gagal membaca profil akun:", err);
+    }
 
     isAdmin = email === ADMIN_EMAIL || accData?.role === "admin";
     isAccountVerified = isAdmin || accData?.status === "approved";
@@ -213,7 +235,7 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 // CRUD Tim
-document.getElementById("form-team").addEventListener("submit", async (e) => {
+document.getElementById("form-team")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!activeAccountKey || isGuestMode) return;
     const teamId = document.getElementById("team-id").value;
@@ -238,7 +260,7 @@ window.openPlayerModal = () => {
 };
 window.closePlayerModal = () => document.getElementById("player-modal").classList.add("hidden");
 
-document.getElementById("form-player").addEventListener("submit", async (e) => {
+document.getElementById("form-player")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const teamId = document.getElementById("player-team-id").value;
     const teams = isAdmin ? allTeamsAdmin : userTeams;
@@ -264,7 +286,7 @@ document.getElementById("form-player").addEventListener("submit", async (e) => {
 window.openOfficialModal = () => { document.getElementById("form-official").reset(); document.getElementById("official-modal").classList.remove("hidden"); };
 window.closeOfficialModal = () => document.getElementById("official-modal").classList.add("hidden");
 
-document.getElementById("form-official").addEventListener("submit", async (e) => {
+document.getElementById("form-official")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!activeAccountKey || isGuestMode) return;
     const team = (isAdmin ? allTeamsAdmin : userTeams)[0];
@@ -281,7 +303,7 @@ document.getElementById("form-official").addEventListener("submit", async (e) =>
 });
 
 // Admin Klasemen, Jadwal, Highlight
-document.getElementById("form-admin-standing").addEventListener("submit", async (e) => {
+document.getElementById("form-admin-standing")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     await saveStandingManual({
         competition: document.getElementById("standing-comp").value.trim(),
@@ -296,7 +318,7 @@ document.getElementById("form-admin-standing").addEventListener("submit", async 
     toast("Klasemen diperbarui.", "success");
 });
 
-document.getElementById("form-admin-match").addEventListener("submit", async (e) => {
+document.getElementById("form-admin-match")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     await saveMatchManual({
         competition: document.getElementById("match-comp").value.trim(),
@@ -310,7 +332,7 @@ document.getElementById("form-admin-match").addEventListener("submit", async (e)
     toast("Jadwal diperbarui.", "success");
 });
 
-document.getElementById("form-admin-highlight").addEventListener("submit", async (e) => {
+document.getElementById("form-admin-highlight")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const photo = document.getElementById("highlight-photo").value;
     if (!photo) return toast("Pilih foto highlight dulu.", "error");
@@ -335,8 +357,11 @@ window.refreshAdminTeamsOverview = async (showMsg = false) => {
 
 function renderAdminUsers() {
     const pending = accountsList.filter(a => a.status !== "approved");
-    document.getElementById("pending-badge").textContent = pending.length;
-    document.getElementById("pending-badge").classList.toggle("hidden", pending.length === 0);
+    const badge = document.getElementById("pending-badge");
+    if (badge) {
+        badge.textContent = pending.length;
+        badge.classList.toggle("hidden", pending.length === 0);
+    }
     document.getElementById("admin-pending-users-list").innerHTML = pending.map(a => `
         <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs">
             <span class="font-bold">${esc(a.email)}</span>
@@ -397,7 +422,7 @@ function renderIdCards() {
 }
 
 window.renderDspDocument = () => {
-    const teamId = document.getElementById("dsp-team-select").value;
+    const teamId = document.getElementById("dsp-team-select")?.value;
     const teams = isAdmin ? allTeamsAdmin : userTeams;
     const team = teams.find(t => t.id === teamId) || teams[0];
     const roster = playersList.filter(p => !team || p.teamId === team.id);
@@ -411,7 +436,7 @@ window.renderDspDocument = () => {
 };
 
 window.renderPengesahan = () => {
-    const teamId = document.getElementById("pengesahan-team-select").value;
+    const teamId = document.getElementById("pengesahan-team-select")?.value;
     const teams = isAdmin ? allTeamsAdmin : userTeams;
     const team = teams.find(t => t.id === teamId) || teams[0];
     const roster = playersList.filter(p => !team || p.teamId === team.id);
