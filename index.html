@@ -13,10 +13,29 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
+        @page {
+            size: A4 portrait;
+            margin: 8mm;
+        }
+        .a4-portrait-sheet {
+            width: 194mm;
+            min-height: 278mm;
+            margin: 0 auto;
+            background: #ffffff;
+            color: #0f172a;
+            box-sizing: border-box;
+        }
+        .idcard-grid-portrait {
+            display: grid;
+            grid-template-columns: repeat(2, 72mm);
+            gap: 6mm;
+            justify-content: center;
+        }
         @media print {
             body * { visibility: hidden; }
             #print-area, #print-area * { visibility: visible; }
             #print-area { position: absolute; left: 0; top: 0; width: 100%; }
+            .no-print { display: none !important; }
         }
     </style>
 </head>
@@ -120,7 +139,7 @@
                     </div>
                     <span id="dash-account-badge" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-center">Akun Manajer Terverifikasi</span>
                 </div>
-                <div id="admin-no-team-banner" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold">Mode Super Admin aktif: kelola persetujuan akun, kompetisi, verifikasi tim/pemain, klasemen, jadwal, dan penghargaan di Panel Admin.</div>
+                <div id="admin-no-team-banner" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold">Mode Super Admin aktif: kelola persetujuan akun, kompetisi, verifikasi/hapus tim &amp; pemain, klasemen + jadwal, dan penghargaan di Panel Admin.</div>
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-slate-500">Total Pemain</div><div id="stat-total-pemain" class="text-2xl font-black text-slate-900 mt-1">0</div></div>
                     <div class="bg-white p-5 rounded-2xl border"><div class="text-xs text-slate-500">Total Official</div><div id="stat-total-official" class="text-2xl font-black text-slate-900 mt-1">0</div></div>
@@ -268,30 +287,42 @@
                         <button type="button" onclick="saveColoredPdf('dsp-document-area','DSP_Pemain')" class="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold">Unduh PDF</button>
                     </div>
                 </div>
-                <div class="bg-white p-5 rounded-2xl border grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div class="bg-white p-5 rounded-2xl border grid grid-cols-1 md:grid-cols-4 gap-3 no-print">
                     <select id="dsp-team-select" onchange="renderDspSelectionLists();renderDspDocument();" class="px-3 py-2 bg-slate-50 border rounded-xl text-xs font-semibold"></select>
                     <input type="text" id="dsp-opponent" oninput="renderDspDocument()" placeholder="Lawan" class="px-3 py-2 bg-slate-50 border rounded-xl text-xs">
                     <input type="text" id="dsp-datetime" oninput="renderDspDocument()" placeholder="Hari / Tanggal / Kickoff" class="px-3 py-2 bg-slate-50 border rounded-xl text-xs">
                     <input type="text" id="dsp-venue-jersey" oninput="renderDspDocument()" placeholder="Venue / Jersey" class="px-3 py-2 bg-slate-50 border rounded-xl text-xs">
                 </div>
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 no-print">
                     <div class="bg-white p-4 rounded-2xl border"><div class="text-xs font-bold mb-2">Pemain (Inti: <span id="dsp-count-inti">0</span> • Cad: <span id="dsp-count-cadangan">0</span>)</div><div id="dsp-players-checklist" class="space-y-2 max-h-72 overflow-y-auto"></div></div>
                     <div class="bg-white p-4 rounded-2xl border"><div class="text-xs font-bold mb-2">Official (<span id="dsp-count-official">0</span>)</div><div id="dsp-officials-checklist" class="space-y-2 max-h-72 overflow-y-auto"></div></div>
                 </div>
-                <div id="dsp-document-area" class="bg-white p-6 rounded-2xl border space-y-4 text-xs">
-                    <div class="flex items-center gap-3 border-b pb-3">
-                        <img id="dsp-doc-logo" data-brand-logo src="" class="w-12 h-12 object-contain">
-                        <div><h3 id="dsp-doc-team-name" class="font-extrabold text-base">NAMA TIM</h3><p id="dsp-doc-category" class="text-slate-500">KOMPETISI</p></div>
+                <div class="overflow-x-auto pb-2">
+                    <div id="dsp-document-area" class="a4-portrait-sheet p-5 rounded-2xl border space-y-3 text-[11px]">
+                        <div class="flex items-center justify-between gap-3 border-b-2 border-emerald-800 pb-2.5">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <img data-brand-logo src="" alt="Logo FANTASISTA EVENT" class="w-12 h-12 object-contain shrink-0">
+                                <div class="min-w-0">
+                                    <div class="text-[9px] font-black tracking-widest text-amber-700 uppercase">FANTASISTA EVENT • DAFTAR SUSUNAN PEMAIN</div>
+                                    <h3 id="dsp-doc-team-name" class="font-extrabold text-sm text-slate-900 truncate">NAMA TIM</h3>
+                                    <p id="dsp-doc-category" class="text-[10px] text-slate-500 truncate">KOMPETISI</p>
+                                </div>
+                            </div>
+                            <img id="dsp-doc-logo" src="" alt="Logo Tim" class="w-12 h-12 object-contain border rounded-lg p-0.5 bg-slate-50 shrink-0">
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 bg-slate-50 px-3 py-2 rounded-lg border text-[10px]">
+                            <div>Laga: <b id="dsp-doc-match">-</b></div>
+                            <div>Waktu: <b id="dsp-doc-datetime">-</b></div>
+                            <div>Venue / Jersey: <b id="dsp-doc-venue">-</b></div>
+                        </div>
+                        <table class="w-full border-collapse text-[10px]"><thead><tr class="bg-slate-100"><th class="border p-1">No</th><th class="border p-1">PG</th><th class="border p-1 text-left">Nama Pemain Inti</th><th class="border p-1">Posisi</th><th class="border p-1">Peran</th><th class="border p-1">Status</th></tr></thead><tbody id="dsp-doc-inti-body"></tbody></table>
+                        <table class="w-full border-collapse text-[10px]"><thead><tr class="bg-slate-100"><th class="border p-1">No</th><th class="border p-1">PG</th><th class="border p-1 text-left">Nama Cadangan</th><th class="border p-1">Posisi</th><th class="border p-1">Lahir</th><th class="border p-1">Status</th></tr></thead><tbody id="dsp-doc-cadangan-body"></tbody></table>
+                        <table class="w-full border-collapse text-[10px]"><thead><tr class="bg-slate-100"><th class="border p-1">No</th><th class="border p-1 text-left">Official</th><th class="border p-1 text-left">Jabatan</th><th class="border p-1">Status</th></tr></thead><tbody id="dsp-doc-official-body"></tbody></table>
+                        <div class="grid grid-cols-2 gap-6 pt-5 text-[10px] text-center">
+                            <div><div>Manajer Tim</div><div class="mt-10 font-bold" id="dsp-doc-sign-team">( ........................... )</div><div class="text-slate-500">Manajer: <span id="dsp-doc-manager">-</span></div></div>
+                            <div><div>Pengesahan Panitia FANTASISTA EVENT</div><div class="mt-10 font-bold">( ........................... )</div><div class="text-slate-500">Match Commissioner</div></div>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-3 gap-2 text-[11px]">
-                        <div>Laga: <b id="dsp-doc-match">-</b></div>
-                        <div>Waktu: <b id="dsp-doc-datetime">-</b></div>
-                        <div>Venue: <b id="dsp-doc-venue">-</b></div>
-                    </div>
-                    <table class="w-full border-collapse text-[11px]"><thead><tr class="bg-slate-100"><th class="border p-1">No</th><th class="border p-1">PG</th><th class="border p-1">Nama</th><th class="border p-1">Posisi</th><th class="border p-1">Peran</th><th class="border p-1">Status</th></tr></thead><tbody id="dsp-doc-inti-body"></tbody></table>
-                    <table class="w-full border-collapse text-[11px]"><thead><tr class="bg-slate-100"><th class="border p-1">No</th><th class="border p-1">PG</th><th class="border p-1">Nama Cadangan</th><th class="border p-1">Posisi</th><th class="border p-1">Lahir</th><th class="border p-1">Status</th></tr></thead><tbody id="dsp-doc-cadangan-body"></tbody></table>
-                    <table class="w-full border-collapse text-[11px]"><thead><tr class="bg-slate-100"><th class="border p-1">No</th><th class="border p-1">Official</th><th class="border p-1">Jabatan</th><th class="border p-1">Status</th></tr></thead><tbody id="dsp-doc-official-body"></tbody></table>
-                    <div class="flex justify-between pt-4 text-[11px]"><div>Manajer: <b id="dsp-doc-manager">-</b></div><div id="dsp-doc-sign-team">( ........................... )</div></div>
                 </div>
             </section>
 
@@ -305,7 +336,7 @@
                         <button type="button" onclick="saveColoredPdf('idcard-print-container','ID_Card_SAH')" class="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold">Unduh PDF</button>
                     </div>
                 </div>
-                <div id="idcard-print-container" class="flex flex-wrap gap-4 justify-center"></div>
+                <div id="idcard-print-container" class="idcard-grid-portrait"></div>
             </section>
 
             <section id="sec-pengesahan" class="hidden space-y-5">
@@ -319,23 +350,32 @@
                         <button type="button" onclick="saveColoredPdf('pengesahan-document-area','Lembar_Pengesahan')" class="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold">Unduh PDF</button>
                     </div>
                 </div>
-                <div id="pengesahan-document-area" class="bg-white p-6 rounded-2xl border space-y-4 text-xs">
-                    <div class="flex items-center gap-3 border-b pb-3">
-                        <img id="doc-team-logo" data-brand-logo src="" class="w-14 h-14 object-contain">
-                        <div>
-                            <h3 id="doc-tournament-title" class="font-extrabold text-base">FORMULIR PENGESAHAN TIM</h3>
-                            <p class="text-slate-600"><b id="doc-team-name">-</b> • <span id="doc-team-category">-</span> • <span id="doc-team-address">-</span></p>
+                <div class="overflow-x-auto pb-2">
+                    <div id="pengesahan-document-area" class="a4-portrait-sheet p-5 rounded-2xl border space-y-3 text-[11px]">
+                        <div class="flex items-center justify-between gap-3 border-b-2 border-emerald-800 pb-2.5">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <img data-brand-logo src="" alt="Logo FANTASISTA EVENT" class="w-12 h-12 object-contain shrink-0">
+                                <div class="min-w-0">
+                                    <div class="text-[9px] font-black tracking-widest text-amber-700 uppercase">FANTASISTA EVENT • DOKUMEN RESMI</div>
+                                    <h3 id="doc-tournament-title" class="font-extrabold text-sm text-slate-900 truncate">FORMULIR PENGESAHAN TIM</h3>
+                                    <p class="text-[10px] text-slate-600 truncate"><b id="doc-team-name">-</b> • <span id="doc-team-category">-</span> • <span id="doc-team-address">-</span></p>
+                                </div>
+                            </div>
+                            <img id="doc-team-logo" src="" alt="Logo Tim" class="w-12 h-12 object-contain border rounded-lg p-0.5 bg-slate-50 shrink-0">
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-2.5 rounded-lg border text-[10px]">
+                            <div>Tim: <b id="doc-info-name">-</b></div>
+                            <div>Kota: <b id="doc-info-city">-</b></div>
+                            <div>Manajer: <b id="doc-info-manager">-</b></div>
+                            <div>Kategori: <b id="doc-info-category">-</b></div>
+                        </div>
+                        <table class="w-full border-collapse text-[10px]"><thead><tr class="bg-slate-100"><th class="border p-1">No</th><th class="border p-1 text-left">Official</th><th class="border p-1 text-left">Jabatan</th><th class="border p-1">Lisensi</th><th class="border p-1">HP</th><th class="border p-1">Status</th></tr></thead><tbody id="doc-table-officials"></tbody></table>
+                        <table class="w-full border-collapse text-[10px]"><thead><tr class="bg-slate-100"><th class="border p-1">No</th><th class="border p-1">PG</th><th class="border p-1 text-left">Nama Pemain</th><th class="border p-1">Posisi</th><th class="border p-1">Lahir</th><th class="border p-1">NIK</th><th class="border p-1">Status</th></tr></thead><tbody id="doc-table-players"></tbody></table>
+                        <div class="grid grid-cols-2 gap-6 pt-5 text-[10px] text-center">
+                            <div><div>Disahkan Oleh Panitia FANTASISTA EVENT</div><div class="mt-10 font-bold">( ........................... )</div><div class="text-slate-500">Komite Verifikasi</div></div>
+                            <div><div>Manajer Tim</div><div class="mt-10 font-bold" id="doc-sign-manager">( ........................... )</div><div class="text-slate-500">Tanda Tangan &amp; Stempel Klub</div></div>
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl">
-                        <div>Tim: <b id="doc-info-name">-</b></div>
-                        <div>Kota: <b id="doc-info-city">-</b></div>
-                        <div>Manajer: <b id="doc-info-manager">-</b></div>
-                        <div>Kategori: <b id="doc-info-category">-</b></div>
-                    </div>
-                    <table class="w-full border-collapse text-[11px]"><thead><tr class="bg-slate-100"><th class="border p-1.5">No</th><th class="border p-1.5">Official</th><th class="border p-1.5">Jabatan</th><th class="border p-1.5">Lisensi</th><th class="border p-1.5">HP</th><th class="border p-1.5">Status</th></tr></thead><tbody id="doc-table-officials"></tbody></table>
-                    <table class="w-full border-collapse text-[11px]"><thead><tr class="bg-slate-100"><th class="border p-1.5">No</th><th class="border p-1.5">PG</th><th class="border p-1.5">Nama</th><th class="border p-1.5">Posisi</th><th class="border p-1.5">Lahir</th><th class="border p-1.5">NIK</th><th class="border p-1.5">Status</th></tr></thead><tbody id="doc-table-players"></tbody></table>
-                    <div class="flex justify-end pt-6 text-[11px]"><div id="doc-sign-manager">( ........................... )</div></div>
                 </div>
             </section>
 
@@ -349,7 +389,7 @@
 
             <section id="sec-admin" class="hidden space-y-6">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div><h2 class="text-xl font-extrabold text-slate-900">Panel Super Admin</h2><p class="text-xs text-slate-500">Persetujuan akun, kompetisi, verifikasi tim &amp; dokumen.</p></div>
+                    <div><h2 class="text-xl font-extrabold text-slate-900">Panel Super Admin</h2><p class="text-xs text-slate-500">Persetujuan akun, kompetisi, verifikasi/hapus tim &amp; dokumen.</p></div>
                     <div class="flex flex-wrap gap-2">
                         <button type="button" onclick="syncAdminAccountsNow(true)" class="px-3 py-2 bg-slate-100 rounded-xl text-xs font-semibold">Sync Akun</button>
                         <button type="button" onclick="refreshAdminTeamsOverview(true)" class="px-3 py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold">Sync Semua Tim</button>
@@ -547,6 +587,46 @@
         });
         document.querySelectorAll('img[data-brand-logo]').forEach(img => { img.src = BRAND_LOGO_URL; });
 
+        const CODE128B_PATTERNS = [
+            "11011001100","11001101100","11001100110","10010011000","10010001100","10001001100","10011001000","10011000100","10001100100","11001001000",
+            "11001000100","11000100100","10110011100","10011011100","10011001110","10111001100","10011101100","10011100110","11001110010","11001011100",
+            "11001001110","11011100100","11001110100","11101101110","11101001100","11100101100","11100100110","11101100100","11100110100","11100110010",
+            "11011011000","11011000110","11000110110","10100011000","10001011000","10001000110","10110001000","10001101000","10001100010","11010001000",
+            "11000101000","11000100010","10110111000","10110001110","10001101110","10111011000","10111000110","10001110110","11101110110","11010001110",
+            "11000101110","11011101000","11011100010","11011101110","11101011000","11101000110","11100010110","11101101000","11101100010","11100011010",
+            "11101111010","11001000010","11110001010","10100110000","10100001100","10010110000","10010000110","10000101100","10000100110","10110010000",
+            "10110000100","10011010000","10011000010","10000110100","10000110010","11000010010","11001010000","11110111010","11000010100","10001111010",
+            "10100111100","10010111100","10010011110","10111100100","10011110100","10011110010","11110100100","11110010100","11110010010","11011011110",
+            "11011110110","11110110110","10101111000","10100011110","10001011110","10111101000","10111100010","11110101000","11110100010","10111011110",
+            "10111101110","11101011110","11110101110","11010000100","11010010000","11010011100","1100011101011"
+        ];
+
+        function buildLinearBarcodeSvg(rawText) {
+            const safeText = String(rawText || 'FE-000000').replace(/[^\x20-\x7E]/g, '').slice(0, 24) || 'FE-000000';
+            const codes = [104];
+            let checksum = 104;
+            for (let i = 0; i < safeText.length; i++) {
+                const val = safeText.charCodeAt(i) - 32;
+                codes.push(val);
+                checksum += val * (i + 1);
+            }
+            codes.push(checksum % 103);
+            codes.push(106);
+            const bits = codes.map(c => CODE128B_PATTERNS[c] || '').join('');
+            const quietZone = 8;
+            const totalW = bits.length + quietZone * 2;
+            let rects = '';
+            for (let i = 0; i < bits.length; i++) {
+                if (bits[i] === '1') rects += `<rect x="${i + quietZone}" y="0" width="1" height="24" fill="#0f172a"/>`;
+            }
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} 24" preserveAspectRatio="none" class="w-full h-6 block bg-white">${rects}</svg>`;
+        }
+
+        function formatMemberBarcodeCode(prefix, member) {
+            const raw = `${member.teamId || ''}${member.id || ''}${member.nik || member.license || ''}`.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+            return `FE-${prefix}-${raw.slice(-10).padStart(10, '0')}`;
+        }
+
         const firebaseConfig = {
             apiKey: "AIzaSyCGd_vMXV1YO2Abue8RNS75XK6eE4NwVwY",
             authDomain: "fantasista-event.firebaseapp.com",
@@ -577,24 +657,16 @@
         function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
         function normalizeTeamName(n) { return String(n || '').trim().toLowerCase().replace(/\s+/g, ' '); }
         function parseAgeNumber(s) { const m = String(s || '').match(/(\d+)/); return m ? Number(m[1]) : 999; }
-        function cleanPayload(obj) {
-            const out = {};
-            Object.entries(obj || {}).forEach(([k, v]) => { out[k] = v === undefined ? '' : v; });
-            return out;
-        }
+        function cleanPayload(obj) { const out = {}; Object.entries(obj || {}).forEach(([k, v]) => { out[k] = v === undefined ? '' : v; }); return out; }
         function isCurrentUserSuperAdmin() {
             const authEmail = normalizeEmail(auth.currentUser?.email);
             const stateEmail = normalizeEmail(currentUser?.email);
             return isVerifiedAdmin === true && authEmail === ADMIN_EMAIL && stateEmail === ADMIN_EMAIL;
         }
         function assertAdmin(actionLabel = 'Aksi admin') {
-            if (!isCurrentUserSuperAdmin()) {
-                showToast(`${actionLabel} hanya untuk Super Admin.`, 'error');
-                return false;
-            }
+            if (!isCurrentUserSuperAdmin()) { showToast(`${actionLabel} hanya untuk Super Admin.`, 'error'); return false; }
             return true;
         }
-
         function ownerEmailNow() { return normalizeEmail(auth.currentUser?.email || currentUser?.email || ''); }
         function resolveWriteKey(preferredKey) {
             const email = ownerEmailNow();
@@ -604,67 +676,43 @@
         }
 
         async function saveTeamRecord(payload, id = '') {
-            const key = resolveWriteKey(activeAccountKey);
-            const email = ownerEmailNow();
+            const key = resolveWriteKey(activeAccountKey), email = ownerEmailNow();
             if (!key || !email) throw new Error('Sesi login manajer tidak valid.');
             const clean = cleanPayload({ ...payload, ownerEmail: email, ownerAccountKey: key, updatedAt: new Date().toISOString() });
-            if (id) {
-                await updateDoc(doc(db, 'artifacts', appId, 'users', key, 'teams', id), clean);
-                return id;
-            }
-            clean.status = 'pending';
-            clean.createdAt = new Date().toISOString();
+            if (id) { await updateDoc(doc(db, 'artifacts', appId, 'users', key, 'teams', id), clean); return id; }
+            clean.status = 'pending'; clean.createdAt = new Date().toISOString();
             const ref = await addDoc(collection(db, 'artifacts', appId, 'users', key, 'teams'), clean);
             return ref.id;
         }
 
         async function saveMemberRecord(subcol, payload, id = '', targetKey = null) {
-            const key = resolveWriteKey(targetKey);
-            const email = ownerEmailNow();
+            const key = resolveWriteKey(targetKey), email = ownerEmailNow();
             if (!key || !email) throw new Error('Sesi login manajer tidak valid.');
             const clean = cleanPayload({ ...payload, ownerEmail: email, ownerAccountKey: key, updatedAt: new Date().toISOString() });
-            if (id) {
-                await updateDoc(doc(db, 'artifacts', appId, 'users', key, subcol, id), clean);
-                return id;
-            }
-            clean.verified = false;
-            clean.createdAt = new Date().toISOString();
+            if (id) { await updateDoc(doc(db, 'artifacts', appId, 'users', key, subcol, id), clean); return id; }
+            clean.verified = false; clean.createdAt = new Date().toISOString();
             const ref = await addDoc(collection(db, 'artifacts', appId, 'users', key, subcol), clean);
             return ref.id;
         }
 
-        async function readDocFresh(ref) {
-            try { return await getDocFromServer(ref); }
-            catch (_) { return await getDoc(ref); }
-        }
-
+        async function readDocFresh(ref) { try { return await getDocFromServer(ref); } catch (_) { return await getDoc(ref); } }
         function isApprovedAccount(email, acc) {
             if (normalizeEmail(email) === ADMIN_EMAIL) return true;
             if (!acc) return false;
             const st = String(acc.status || acc.accountStatus || '').trim().toLowerCase();
             return st === 'approved' && acc.approved === true && acc.verified === true;
         }
-
         async function resolveOwnAccountDoc(user) {
-            const email = normalizeEmail(user?.email);
-            if (!email) return null;
-            const key = generateAccountKey(email);
-            const base = ['artifacts', appId, 'public', 'data', 'accounts'];
+            const email = normalizeEmail(user?.email); if (!email) return null;
+            const key = generateAccountKey(email), base = ['artifacts', appId, 'public', 'data', 'accounts'];
             const refs = [doc(db, ...base, key)];
             if (user?.uid) refs.push(doc(db, ...base, user.uid));
             const docs = [];
-            for (const ref of refs) {
-                try {
-                    const snap = await readDocFresh(ref);
-                    if (snap.exists()) docs.push({ id: snap.id, data: snap.data() });
-                } catch (_) {}
-            }
+            for (const ref of refs) { try { const snap = await readDocFresh(ref); if (snap.exists()) docs.push({ id: snap.id, data: snap.data() }); } catch (_) {} }
             return docs.find(d => isApprovedAccount(email, d.data)) || docs[0] || null;
         }
-
         function findTeamLogoByName(name) {
-            const norm = normalizeTeamName(name);
-            const pool = isCurrentUserSuperAdmin() ? adminAllTeamsCache : userTeams;
+            const norm = normalizeTeamName(name), pool = isCurrentUserSuperAdmin() ? adminAllTeamsCache : userTeams;
             const v = pool.find(t => t.status === 'verified' && normalizeTeamName(t.name) === norm);
             if (v?.logo) return v.logo;
             const a = pool.find(t => normalizeTeamName(t.name) === norm);
@@ -912,6 +960,22 @@
         }
         window.prepareNewTeamForm = () => { document.getElementById('form-team').reset(); document.getElementById('team-id').value = ''; document.getElementById('team-logo').value = BRAND_LOGO_URL; document.getElementById('team-logo-preview').src = BRAND_LOGO_URL; };
 
+        async function deleteTeamSubcollectionsAndDoc(accKey, teamId) {
+            const key = String(accKey || '').trim();
+            if (!key || !teamId) throw new Error('Data akun atau ID tim tidak valid.');
+            const [pSnap, oSnap] = await Promise.all([
+                getDocs(collection(db, 'artifacts', appId, 'users', key, 'players')),
+                getDocs(collection(db, 'artifacts', appId, 'users', key, 'officials'))
+            ]);
+            const relatedPlayerIds = pSnap.docs.filter(d => d.data()?.teamId === teamId).map(d => d.id);
+            const relatedOfficialIds = oSnap.docs.filter(d => d.data()?.teamId === teamId).map(d => d.id);
+            await Promise.all([
+                ...relatedPlayerIds.map(id => deleteDoc(doc(db, 'artifacts', appId, 'users', key, 'players', id))),
+                ...relatedOfficialIds.map(id => deleteDoc(doc(db, 'artifacts', appId, 'users', key, 'officials', id)))
+            ]);
+            await deleteDoc(doc(db, 'artifacts', appId, 'users', key, 'teams', teamId));
+        }
+
         window.editUserTeam = (teamId) => {
             const team = userTeams.find(t => t.id === teamId); if (!team) return;
             if (!isCurrentUserSuperAdmin() && team.status === 'verified') { showToast('Tim sudah terverifikasi Admin dan terkunci.', 'warning'); return; }
@@ -922,20 +986,26 @@
         window.deleteUserTeam = async (teamId) => {
             const team = userTeams.find(t => t.id === teamId); if (!team) return;
             if (!isCurrentUserSuperAdmin() && team.status === 'verified') { showToast('Tim sudah terverifikasi Admin dan tidak bisa dihapus.', 'warning'); return; }
-            if (!await showConfirm('Hapus Tim', `Hapus tim "${team.name}" yang belum terverifikasi beserta data pemain & official terkait?`)) return;
+            if (!await showConfirm('Hapus Tim', `Hapus tim "${team.name}" beserta data pemain & official terkait?`)) return;
             const key = resolveWriteKey(team._accKey || activeAccountKey);
             if (!key) { showToast('Sesi login manajer tidak valid.', 'error'); return; }
             try {
-                const relatedPlayers = playersList.filter(p => p.teamId === team.id);
-                const relatedOfficials = officialsList.filter(o => o.teamId === team.id);
-                await Promise.all([
-                    ...relatedPlayers.map(p => deleteDoc(doc(db, 'artifacts', appId, 'users', key, 'players', p.id))),
-                    ...relatedOfficials.map(o => deleteDoc(doc(db, 'artifacts', appId, 'users', key, 'officials', o.id)))
-                ]);
-                await deleteDoc(doc(db, 'artifacts', appId, 'users', key, 'teams', team.id));
+                await deleteTeamSubcollectionsAndDoc(key, team.id);
                 if (activeTeamId === team.id) { activeTeamId = null; prepareNewTeamForm(); }
                 showToast('Tim beserta pemain/official terkait berhasil dihapus.', 'info');
                 if (isCurrentUserSuperAdmin()) await refreshAdminTeamsOverview(false);
+            } catch (err) { showToast(`Gagal menghapus tim: ${err.code || err.message}`, 'error'); }
+        };
+        window.deleteTeamByAdmin = async (accKey, teamId) => {
+            if (!assertAdmin('Hapus tim')) return;
+            const team = adminAllTeamsCache.find(t => t.ownerAccountKey === accKey && t.id === teamId);
+            const label = team?.name || teamId;
+            if (!await showConfirm('Hapus Tim (Admin)', `Hapus tim "${label}" beserta seluruh pemain dan official terkait secara permanen?`)) return;
+            try {
+                await deleteTeamSubcollectionsAndDoc(accKey, teamId);
+                if (activeAdminInspectTeam?.ownerAccountKey === accKey && activeAdminInspectTeam?.id === teamId) closeAdminTeamDetailModal();
+                await refreshAdminTeamsOverview(false);
+                showToast(`Tim "${label}" berhasil dihapus.`, 'info');
             } catch (err) { showToast(`Gagal menghapus tim: ${err.code || err.message}`, 'error'); }
         };
 
@@ -1104,7 +1174,32 @@
             document.getElementById('form-standing').reset(); document.getElementById('standing-id').value = ''; showToast('Klasemen disimpan.', 'success');
         });
         window.editStandingRow = (id) => { if (!assertAdmin('Edit klasemen')) return; const s = standingsList.find(x => x.id === id); if (!s) return; ['id', 'comp', 'team', 'w', 'd', 'l', 'gf', 'ga'].forEach(k => { const el = document.getElementById(`standing-${k}`); if (el) el.value = s[k === 'comp' ? 'competition' : k === 'team' ? 'teamName' : k] ?? 0; }); };
-        window.deleteStandingRow = async (id) => { if (assertAdmin('Hapus klasemen')) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'standings', id)); };
+        window.deleteStandingRow = async (id) => {
+            if (!assertAdmin('Hapus klasemen')) return;
+            const row = standingsList.find(s => s.id === id); if (!row) return;
+            const relatedFixtures = fixturesList.filter(fx =>
+                String(fx.competition || '').trim() === String(row.competition || '').trim() &&
+                (normalizeTeamName(fx.homeTeam) === normalizeTeamName(row.teamName) || normalizeTeamName(fx.awayTeam) === normalizeTeamName(row.teamName))
+            );
+            if (!await showConfirm('Hapus Klasemen & Jadwal', `Hapus "${row.teamName}" dari klasemen ${row.competition} beserta ${relatedFixtures.length} jadwal terkait?`)) return;
+            await Promise.all([
+                deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'standings', id)),
+                ...relatedFixtures.map(fx => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fixtures', fx.id)))
+            ]);
+            showToast(`Klasemen & ${relatedFixtures.length} jadwal terkait dihapus.`, 'info');
+        };
+        window.deleteCompetitionStandingsAndFixtures = async (competitionName) => {
+            if (!assertAdmin('Hapus kompetisi klasemen & jadwal')) return;
+            const compKey = String(competitionName || '').trim();
+            const targetStandings = standingsList.filter(s => String(s.competition || '').trim() === compKey);
+            const targetFixtures = fixturesList.filter(fx => String(fx.competition || '').trim() === compKey);
+            if (!await showConfirm('Hapus Seluruh Klasemen & Jadwal', `Hapus ${targetStandings.length} baris klasemen dan ${targetFixtures.length} jadwal untuk kompetisi "${compKey}"?`)) return;
+            await Promise.all([
+                ...targetStandings.map(s => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'standings', s.id))),
+                ...targetFixtures.map(fx => deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fixtures', fx.id)))
+            ]);
+            showToast(`Kompetisi "${compKey}" (${targetStandings.length} klasemen, ${targetFixtures.length} jadwal) dihapus.`, 'info');
+        };
         function syncAutoFixtureCompetitionSelect() {
             const comps = [...new Set(standingsList.map(x => x.competition).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id'));
             const sel = document.getElementById('auto-fixture-comp'), dl = document.getElementById('standings-comp-suggestions');
@@ -1120,7 +1215,7 @@
             const groups = {}; rows.forEach(s => { const k = s.competition || 'Kompetisi'; (groups[k] = groups[k] || []).push(s); });
             c.innerHTML = Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0], 'id')).map(([comp, list]) => {
                 list.sort((a, b) => (b.pts - a.pts) || (b.gd - a.gd) || (b.gf - a.gf));
-                return `<div class="bg-white rounded-2xl border overflow-hidden shadow-xs"><div class="px-5 py-3 bg-slate-900 text-white flex justify-between"><h3 class="font-extrabold text-sm">${escapeHtml(comp)}</h3><span class="text-xs text-amber-300 font-bold">${list.length} Tim</span></div><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="bg-slate-50 border-b text-slate-500 uppercase"><tr><th class="py-2.5 px-3">Pos</th><th class="py-2.5 px-3">Tim</th><th class="py-2.5 px-2 text-center">Main</th><th class="py-2.5 px-2 text-center">M</th><th class="py-2.5 px-2 text-center">S</th><th class="py-2.5 px-2 text-center">K</th><th class="py-2.5 px-2 text-center">SG</th><th class="py-2.5 px-2 text-center">Poin</th>${admin ? '<th class="py-2.5 px-3 text-right">Aksi</th>' : ''}</tr></thead><tbody class="divide-y">${list.map((r, i) => `<tr><td class="py-2.5 px-3 font-extrabold">${i + 1}</td><td class="py-2.5 px-3"><div class="flex items-center gap-2.5"><img src="${findTeamLogoByName(r.teamName)}" class="w-7 h-7 object-contain bg-slate-50 border rounded p-0.5 shrink-0"><span class="font-extrabold whitespace-nowrap">${escapeHtml(r.teamName)}</span></div></td><td class="py-2.5 px-2 text-center">${r.mp || 0}</td><td class="py-2.5 px-2 text-center">${r.w || 0}</td><td class="py-2.5 px-2 text-center">${r.d || 0}</td><td class="py-2.5 px-2 text-center">${r.l || 0}</td><td class="py-2.5 px-2 text-center">${r.gd >= 0 ? `+${r.gd}` : r.gd}</td><td class="py-2.5 px-2 text-center font-black text-emerald-700">${r.pts || 0}</td>${admin ? `<td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1"><button type="button" onclick="editStandingRow('${escapeHtml(r.id)}')" class="px-2 py-1 bg-blue-50 text-blue-700 rounded font-semibold">Edit</button><button type="button" onclick="deleteStandingRow('${escapeHtml(r.id)}')" class="px-2 py-1 bg-red-50 text-red-700 rounded font-semibold">Hapus</button></td>` : ''}</tr>`).join('')}</tbody></table></div></div>`;
+                return `<div class="bg-white rounded-2xl border overflow-hidden shadow-xs"><div class="px-5 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2"><h3 class="font-extrabold text-sm">${escapeHtml(comp)}</h3><div class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold">${list.length} Tim</span>${admin ? `<button type="button" onclick="deleteCompetitionStandingsAndFixtures('${escapeHtml(comp)}')" class="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-bold">Hapus Klasemen &amp; Jadwal</button>` : ''}</div></div><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="bg-slate-50 border-b text-slate-500 uppercase"><tr><th class="py-2.5 px-3">Pos</th><th class="py-2.5 px-3">Tim</th><th class="py-2.5 px-2 text-center">Main</th><th class="py-2.5 px-2 text-center">M</th><th class="py-2.5 px-2 text-center">S</th><th class="py-2.5 px-2 text-center">K</th><th class="py-2.5 px-2 text-center">SG</th><th class="py-2.5 px-2 text-center">Poin</th>${admin ? '<th class="py-2.5 px-3 text-right">Aksi</th>' : ''}</tr></thead><tbody class="divide-y">${list.map((r, i) => `<tr><td class="py-2.5 px-3 font-extrabold">${i + 1}</td><td class="py-2.5 px-3"><div class="flex items-center gap-2.5"><img src="${findTeamLogoByName(r.teamName)}" class="w-7 h-7 object-contain bg-slate-50 border rounded p-0.5 shrink-0"><span class="font-extrabold whitespace-nowrap">${escapeHtml(r.teamName)}</span></div></td><td class="py-2.5 px-2 text-center">${r.mp || 0}</td><td class="py-2.5 px-2 text-center">${r.w || 0}</td><td class="py-2.5 px-2 text-center">${r.d || 0}</td><td class="py-2.5 px-2 text-center">${r.l || 0}</td><td class="py-2.5 px-2 text-center">${r.gd >= 0 ? `+${r.gd}` : r.gd}</td><td class="py-2.5 px-2 text-center font-black text-emerald-700">${r.pts || 0}</td>${admin ? `<td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1"><button type="button" onclick="editStandingRow('${escapeHtml(r.id)}')" class="px-2 py-1 bg-blue-50 text-blue-700 rounded font-semibold">Edit</button><button type="button" onclick="deleteStandingRow('${escapeHtml(r.id)}')" class="px-2 py-1 bg-red-50 text-red-700 rounded font-semibold">Hapus</button></td>` : ''}</tr>`).join('')}</tbody></table></div></div>`;
             }).join('');
         };
 
@@ -1209,10 +1304,37 @@
             const box = document.getElementById('idcard-print-container'); if (!box) return;
             const teamId = document.getElementById('idcard-team-select')?.value || 'ALL', typeF = document.getElementById('idcard-filter')?.value || 'ALL', teamMap = new Map((isCurrentUserSuperAdmin() ? adminAllTeamsCache : userTeams).map(t => [t.id, t]));
             const cards = [];
-            if (typeF !== 'OFFICIAL') playersList.filter(p => p.verified === true && (teamId === 'ALL' || p.teamId === teamId)).forEach(p => cards.push({ kind: 'PEMAIN', name: p.name, sub: `${p.position} • #${p.number || '-'}`, photo: p.photo, team: teamMap.get(p.teamId) }));
-            if (typeF !== 'PEMAIN') officialsList.filter(o => o.verified === true && (teamId === 'ALL' || o.teamId === teamId)).forEach(o => cards.push({ kind: 'OFFICIAL', name: o.name, sub: o.role, photo: o.photo, team: teamMap.get(o.teamId) }));
-            if (!cards.length) { box.innerHTML = '<div class="w-full bg-white p-8 rounded-2xl border text-center text-sm text-slate-400">Belum ada ID Card terverifikasi.</div>'; return; }
-            box.innerHTML = cards.map(c => `<div style="width:72mm;height:110mm;" class="bg-white rounded-2xl border shadow-md overflow-hidden flex flex-col justify-between shrink-0"><div class="bg-gradient-to-r from-slate-900 via-slate-800 to-amber-900 text-white px-3 py-2 flex items-center justify-between gap-1.5"><div class="flex items-center gap-1.5 shrink-0"><img src="${BRAND_LOGO_URL}" class="w-7 h-7 object-contain bg-white/95 rounded-lg p-0.5"><img src="${c.team?.logo || BRAND_LOGO_URL}" class="w-7 h-7 object-contain bg-white/10 rounded-lg p-0.5"></div><div class="text-right min-w-0"><p class="text-[8px] font-bold text-amber-300 uppercase truncate">FANTASISTA EVENT</p><p class="text-[10px] font-extrabold uppercase">${escapeHtml(c.kind)}</p></div></div><div class="p-3 flex flex-col items-center text-center flex-1 justify-center"><img src="${c.photo || 'https://placehold.co/120x150/e2e8f0/475569?text=FOTO'}" class="w-24 h-28 rounded-xl object-cover object-top border-2 border-amber-400 mb-2"><h4 class="font-extrabold text-sm">${escapeHtml(c.name)}</h4><p class="text-[11px] font-semibold text-emerald-700">${escapeHtml(c.sub)}</p><p class="text-[10px] font-bold text-slate-600 mt-1">${escapeHtml(c.team?.name || '-')}</p><p class="text-[9px] text-slate-400">${escapeHtml(c.team?.category || '-')}</p></div><div class="px-3 py-2 text-center text-[10px] font-black uppercase bg-emerald-600 text-white">TERVERIFIKASI SAH</div></div>`).join('');
+            if (typeF !== 'OFFICIAL') playersList.filter(p => p.verified === true && (teamId === 'ALL' || p.teamId === teamId)).forEach(p => cards.push({ kind: 'PEMAIN', name: p.name, sub: `${p.position} • #${p.number || '-'}`, photo: p.photo, team: teamMap.get(p.teamId), barcode: formatMemberBarcodeCode('P', p) }));
+            if (typeF !== 'PEMAIN') officialsList.filter(o => o.verified === true && (teamId === 'ALL' || o.teamId === teamId)).forEach(o => cards.push({ kind: 'OFFICIAL', name: o.name, sub: o.role, photo: o.photo, team: teamMap.get(o.teamId), barcode: formatMemberBarcodeCode('O', o) }));
+            if (!cards.length) { box.innerHTML = '<div class="w-full bg-white p-8 rounded-2xl border text-center text-sm text-slate-400" style="grid-column:1/-1;">Belum ada ID Card terverifikasi.</div>'; return; }
+            box.innerHTML = cards.map(c => `
+                <div style="width:72mm;height:110mm;page-break-inside:avoid;break-inside:avoid;" class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden flex flex-col justify-between shrink-0">
+                    <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-amber-900 text-white px-3 py-2 flex items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <img src="${BRAND_LOGO_URL}" class="w-7 h-7 object-contain bg-white/95 rounded-lg p-0.5">
+                            <img src="${c.team?.logo || BRAND_LOGO_URL}" class="w-7 h-7 object-contain bg-white/10 rounded-lg p-0.5">
+                        </div>
+                        <div class="text-right min-w-0">
+                            <p class="text-[8px] font-bold text-amber-300 uppercase truncate">FANTASISTA EVENT</p>
+                            <p class="text-[10px] font-extrabold uppercase">${escapeHtml(c.kind)}</p>
+                        </div>
+                    </div>
+                    <div class="px-3 pt-2.5 pb-1.5 flex flex-col items-center text-center flex-1 justify-center min-h-0">
+                        <img src="${c.photo || 'https://placehold.co/120x150/e2e8f0/475569?text=FOTO'}" class="w-20 h-24 rounded-xl object-cover object-top border-2 border-amber-400 mb-1.5 shrink-0">
+                        <h4 class="font-extrabold text-[13px] leading-tight text-slate-900 truncate w-full">${escapeHtml(c.name)}</h4>
+                        <p class="text-[10px] font-bold text-emerald-700 mt-0.5">${escapeHtml(c.sub)}</p>
+                        <p class="text-[10px] font-bold text-slate-700 mt-0.5 truncate w-full">${escapeHtml(c.team?.name || '-')}</p>
+                        <p class="text-[8.5px] text-slate-400 truncate w-full">${escapeHtml(c.team?.category || '-')}</p>
+                    </div>
+                    <div class="px-3 pb-1.5 pt-1 bg-slate-50 border-t border-slate-100">
+                        <div class="bg-white border border-slate-200 rounded-lg px-2 py-1">
+                            ${buildLinearBarcodeSvg(c.barcode)}
+                            <p class="text-[8px] font-mono font-bold tracking-[0.18em] text-slate-700 text-center mt-0.5">${escapeHtml(c.barcode)}</p>
+                        </div>
+                    </div>
+                    <div class="px-3 py-1.5 text-center text-[9.5px] font-black uppercase tracking-wider bg-emerald-600 text-white">TERVERIFIKASI SAH</div>
+                </div>
+            `).join('');
         };
 
         window.updateTournamentTitle = () => { const manual = document.getElementById('tournament-name-input')?.value.trim(), team = (isCurrentUserSuperAdmin() ? adminAllTeamsCache : userTeams).find(t => t.id === document.getElementById('pengesahan-team-select')?.value); document.getElementById('doc-tournament-title').textContent = manual || (team?.category ? `FORMULIR PENGESAHAN TIM - ${team.category}` : 'FORMULIR PENGESAHAN TIM'); };
@@ -1222,8 +1344,8 @@
             document.getElementById('doc-team-logo').src = team.logo || BRAND_LOGO_URL; document.getElementById('doc-team-name').textContent = team.name || '-'; document.getElementById('doc-team-address').textContent = team.address || team.city || '-'; document.getElementById('doc-team-category').textContent = team.category || '-';
             document.getElementById('doc-info-name').textContent = team.name || '-'; document.getElementById('doc-info-city').textContent = team.city || '-'; document.getElementById('doc-info-manager').textContent = team.manager || '-'; document.getElementById('doc-info-category').textContent = team.category || '-'; document.getElementById('doc-sign-manager').textContent = `( ${team.manager || '...........................'} )`;
             const offs = officialsList.filter(o => o.teamId === team.id), pls = playersList.filter(p => p.teamId === team.id);
-            document.getElementById('doc-table-officials').innerHTML = offs.map((o, i) => `<tr class="${o.verified ? '' : 'text-red-600 font-semibold'}"><td class="border p-1.5 text-center">${i + 1}</td><td class="border p-1.5">${escapeHtml(o.name)}</td><td class="border p-1.5">${escapeHtml(o.role)}</td><td class="border p-1.5 text-center">${escapeHtml(o.license || '-')}</td><td class="border p-1.5 text-center">${escapeHtml(o.phone || '-')}</td><td class="border p-1.5 text-center">${o.verified ? 'SAH' : 'BELUM SAH'}</td></tr>`).join('') || '<tr><td colspan="6" class="border p-2 text-center text-slate-400">Belum ada official.</td></tr>';
-            document.getElementById('doc-table-players').innerHTML = pls.map((p, i) => `<tr class="${p.verified ? '' : 'text-red-600 font-semibold'}"><td class="border p-1.5 text-center">${i + 1}</td><td class="border p-1.5 text-center">${escapeHtml(p.number || '-')}</td><td class="border p-1.5">${escapeHtml(p.name)}</td><td class="border p-1.5 text-center">${escapeHtml(p.position)}</td><td class="border p-1.5 text-center">${escapeHtml(p.dob || '-')}</td><td class="border p-1.5 text-center">${escapeHtml(p.nik || '-')}</td><td class="border p-1.5 text-center">${p.verified ? 'SAH' : 'BELUM SAH'}</td></tr>`).join('') || '<tr><td colspan="7" class="border p-2 text-center text-slate-400">Belum ada pemain.</td></tr>';
+            document.getElementById('doc-table-officials').innerHTML = offs.map((o, i) => `<tr class="${o.verified ? '' : 'text-red-600 font-semibold'}"><td class="border p-1 text-center">${i + 1}</td><td class="border p-1">${escapeHtml(o.name)}</td><td class="border p-1">${escapeHtml(o.role)}</td><td class="border p-1 text-center">${escapeHtml(o.license || '-')}</td><td class="border p-1 text-center">${escapeHtml(o.phone || '-')}</td><td class="border p-1 text-center">${o.verified ? 'SAH' : 'BELUM SAH'}</td></tr>`).join('') || '<tr><td colspan="6" class="border p-2 text-center text-slate-400">Belum ada official.</td></tr>';
+            document.getElementById('doc-table-players').innerHTML = pls.map((p, i) => `<tr class="${p.verified ? '' : 'text-red-600 font-semibold'}"><td class="border p-1 text-center">${i + 1}</td><td class="border p-1 text-center">${escapeHtml(p.number || '-')}</td><td class="border p-1">${escapeHtml(p.name)}</td><td class="border p-1 text-center">${escapeHtml(p.position)}</td><td class="border p-1 text-center">${escapeHtml(p.dob || '-')}</td><td class="border p-1 text-center">${escapeHtml(p.nik || '-')}</td><td class="border p-1 text-center">${p.verified ? 'SAH' : 'BELUM SAH'}</td></tr>`).join('') || '<tr><td colspan="7" class="border p-2 text-center text-slate-400">Belum ada pemain.</td></tr>';
         };
         window.openAdminEditActivePengesahanTeam = () => {
             if (!assertAdmin('Edit tim')) return; const t = adminAllTeamsCache.find(x => x.id === document.getElementById('pengesahan-team-select')?.value); if (!t) return;
@@ -1314,7 +1436,7 @@
             const f = document.getElementById('admin-filter-team-comp')?.value || 'ALL', list = f === 'ALL' ? adminAllTeamsCache : adminAllTeamsCache.filter(t => String(t.category || '').trim() === f);
             if (!list.length) { c.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Tidak ada tim pada filter ini.</p>'; return; }
             const groups = {}; list.forEach(t => { const k = t.category || 'Lainnya'; (groups[k] = groups[k] || []).push(t); });
-            c.innerHTML = Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0], 'id')).map(([comp, ts]) => `<div class="border rounded-2xl overflow-hidden"><div class="px-4 py-3 bg-slate-900 text-white font-bold text-sm flex justify-between"><span>${escapeHtml(comp)}</span><span>${ts.length} Tim</span></div><div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">${ts.map(t => `<div class="bg-white p-4 rounded-xl border flex flex-col gap-3"><div class="flex items-center gap-3"><img src="${t.logo || BRAND_LOGO_URL}" class="w-11 h-11 object-contain shrink-0"><div class="overflow-hidden min-w-0"><h4 class="font-bold text-sm truncate">${escapeHtml(t.name)}</h4><p class="text-[11px] text-slate-500">Pemain: ${t.playerCount} • Official: ${t.officialCount} • <span class="${t.status === 'verified' ? 'text-emerald-700 font-bold' : 'text-amber-700 font-bold'}">${t.status === 'verified' ? 'Terverifikasi' : 'Menunggu'}</span></p></div></div><div class="flex flex-wrap gap-2"><button type="button" onclick="openAdminTeamDetailModal('${escapeHtml(t.ownerAccountKey)}','${escapeHtml(t.id)}')" class="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold">Verifikasi Foto &amp; Dok</button><button type="button" onclick="verifyTeamStatus('${escapeHtml(t.ownerAccountKey)}','${escapeHtml(t.id)}','${t.status === 'verified' ? 'pending' : 'verified'}')" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold">${t.status === 'verified' ? 'Batal' : '✓ Setujui'}</button></div></div>`).join('')}</div></div>`).join('');
+            c.innerHTML = Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0], 'id')).map(([comp, ts]) => `<div class="border rounded-2xl overflow-hidden"><div class="px-4 py-3 bg-slate-900 text-white font-bold text-sm flex justify-between"><span>${escapeHtml(comp)}</span><span>${ts.length} Tim</span></div><div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">${ts.map(t => `<div class="bg-white p-4 rounded-xl border flex flex-col gap-3"><div class="flex items-center gap-3"><img src="${t.logo || BRAND_LOGO_URL}" class="w-11 h-11 object-contain shrink-0"><div class="overflow-hidden min-w-0"><h4 class="font-bold text-sm truncate">${escapeHtml(t.name)}</h4><p class="text-[11px] text-slate-500">Pemain: ${t.playerCount} • Official: ${t.officialCount} • <span class="${t.status === 'verified' ? 'text-emerald-700 font-bold' : 'text-amber-700 font-bold'}">${t.status === 'verified' ? 'Terverifikasi' : 'Menunggu'}</span></p></div></div><div class="flex flex-wrap gap-2"><button type="button" onclick="openAdminTeamDetailModal('${escapeHtml(t.ownerAccountKey)}','${escapeHtml(t.id)}')" class="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold">Verifikasi Foto &amp; Dok</button><button type="button" onclick="verifyTeamStatus('${escapeHtml(t.ownerAccountKey)}','${escapeHtml(t.id)}','${t.status === 'verified' ? 'pending' : 'verified'}')" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold">${t.status === 'verified' ? 'Batal' : '✓ Setujui'}</button><button type="button" onclick="deleteTeamByAdmin('${escapeHtml(t.ownerAccountKey)}','${escapeHtml(t.id)}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg text-xs font-semibold">Hapus Tim</button></div></div>`).join('')}</div></div>`).join('');
         }
 
         window.openAdminTeamDetailModal = (accKey, teamId) => {
@@ -1323,7 +1445,7 @@
             document.getElementById('modal-team-logo').src = team.logo || BRAND_LOGO_URL; document.getElementById('modal-team-name').textContent = team.name; document.getElementById('modal-team-subtitle').textContent = `${team.category || '-'} • ${team.city || '-'}`; document.getElementById('modal-team-manager').textContent = team.manager || '-'; document.getElementById('modal-team-owner-email').textContent = team.ownerEmail || accKey; document.getElementById('modal-team-category').textContent = team.category || '-'; document.getElementById('modal-team-address').textContent = team.address || team.city || '-';
             const isV = team.status === 'verified', badge = document.getElementById('modal-team-status-badge');
             badge.textContent = isV ? 'Terverifikasi' : 'Menunggu Persetujuan'; badge.className = `px-2.5 py-0.5 rounded-full font-bold ${isV ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}`;
-            document.getElementById('modal-team-admin-controls').innerHTML = `<button type="button" onclick="openAdminPdfViewer('${escapeHtml(accKey)}','${escapeHtml(teamId)}','idcard')" class="px-3 py-1.5 bg-slate-900 text-white rounded-lg font-semibold">PDF ID Card</button><button type="button" onclick="openAdminPdfViewer('${escapeHtml(accKey)}','${escapeHtml(teamId)}','pengesahan')" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-semibold">PDF Pengesahan</button><button type="button" onclick="verifyTeamStatus('${escapeHtml(accKey)}','${escapeHtml(teamId)}','${isV ? 'pending' : 'verified'}')" class="px-3 py-1.5 ${isV ? 'bg-amber-100 text-amber-900' : 'bg-emerald-700 text-white'} rounded-lg font-bold">${isV ? 'Batalkan' : '✓ Setujui Tim'}</button>`;
+            document.getElementById('modal-team-admin-controls').innerHTML = `<button type="button" onclick="openAdminPdfViewer('${escapeHtml(accKey)}','${escapeHtml(teamId)}','idcard')" class="px-3 py-1.5 bg-slate-900 text-white rounded-lg font-semibold">PDF ID Card</button><button type="button" onclick="openAdminPdfViewer('${escapeHtml(accKey)}','${escapeHtml(teamId)}','pengesahan')" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-semibold">PDF Pengesahan</button><button type="button" onclick="verifyTeamStatus('${escapeHtml(accKey)}','${escapeHtml(teamId)}','${isV ? 'pending' : 'verified'}')" class="px-3 py-1.5 ${isV ? 'bg-amber-100 text-amber-900' : 'bg-emerald-700 text-white'} rounded-lg font-bold">${isV ? 'Batalkan' : '✓ Setujui Tim'}</button><button type="button" onclick="deleteTeamByAdmin('${escapeHtml(accKey)}','${escapeHtml(teamId)}')" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold">Hapus Tim</button>`;
             const docBtn = (l, s, t) => s ? `<button type="button" onclick="openDocPreviewModal('${escapeHtml(t)}','${s}')" class="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded text-[11px] font-semibold"><img src="${s}" class="w-4 h-4 object-cover rounded">${l}</button>` : '<span class="text-slate-300">-</span>';
             const offs = team.officials || []; document.getElementById('modal-team-official-count').textContent = offs.length;
             document.getElementById('modal-team-officials-body').innerHTML = offs.map(o => `<tr><td class="py-2 px-3 flex items-center gap-2"><img src="${o.photo || BRAND_LOGO_URL}" onclick="openDocPreviewModal('Foto Official - ${escapeHtml(o.name)}','${o.photo || ''}')" class="w-10 h-10 rounded-lg object-cover object-top border cursor-pointer"><span class="font-bold">${escapeHtml(o.name)}</span></td><td class="py-2 px-3">${escapeHtml(o.role)}</td><td class="py-2 px-3 space-y-1">${docBtn('Foto', o.photo, `Foto - ${o.name}`)}<div class="text-[10px] text-slate-500">Lisensi: ${escapeHtml(o.license || '-')}</div></td><td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${o.verified ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${o.verified ? 'SAH' : 'PENDING'}</span></td><td class="py-2 px-3 text-right"><button type="button" onclick="toggleMemberVerify('${escapeHtml(accKey)}','officials','${escapeHtml(o.id)}',${!o.verified})" class="px-2.5 py-1 rounded-lg font-bold ${o.verified ? 'bg-amber-50 text-amber-800' : 'bg-emerald-600 text-white'}">${o.verified ? 'Batal' : '✓ SAH'}</button></td></tr>`).join('') || '<tr><td colspan="5" class="py-4 text-center text-slate-400">Belum ada official.</td></tr>';
@@ -1345,7 +1467,7 @@
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'accounts', generateAccountKey(email)), { email, role: document.getElementById('admin-new-role').value, status: 'approved', approved: true, verified: true, passwordHash: await hashPassword(document.getElementById('admin-new-password').value), createdAt: new Date().toISOString() }, { merge: true });
             closeAddUserByAdminModal(); await syncAdminAccountsNow(false); showToast('User diverifikasi.', 'success');
         });
-        window.saveColoredPdf = async (id, prefix) => { await brandLogoReadyPromise; const el = document.getElementById(id); if (!el || !window.html2pdf) return; await window.html2pdf().set({ margin: 8, filename: `${prefix}.pdf`, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } }).from(el).save(); };
+        window.saveColoredPdf = async (id, prefix) => { await brandLogoReadyPromise; const el = document.getElementById(id); if (!el || !window.html2pdf) return; await window.html2pdf().set({ margin: 6, filename: `${prefix}.pdf`, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } }).from(el).save(); };
         window.printSection = (id) => { const pa = document.getElementById('print-area'); pa.innerHTML = ''; pa.appendChild(document.getElementById(id).cloneNode(true)); pa.classList.remove('hidden'); window.print(); setTimeout(() => { pa.classList.add('hidden'); pa.innerHTML = ''; }, 500); };
         window.openUploadAwardModal = () => { if (!assertAdmin('Upload penghargaan')) return; document.getElementById('award-target-team').innerHTML = adminAllTeamsCache.map(t => `<option value="${t.ownerAccountKey}|${t.id}">${escapeHtml(t.name)}</option>`).join(''); document.getElementById('award-description-select').innerHTML = competitionsList.map(c => `<option value="${escapeHtml(`${c.name} (${c.ageGroup})`)}">${escapeHtml(`${c.name} (${c.ageGroup})`)}</option>`).join(''); document.getElementById('admin-upload-award-modal').classList.remove('hidden'); };
         window.closeUploadAwardModal = () => document.getElementById('admin-upload-award-modal').classList.add('hidden');
