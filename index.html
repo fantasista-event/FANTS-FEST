@@ -197,10 +197,10 @@
                 </div>
 
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3 sm:gap-4 min-w-0"><div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><i data-lucide="users" class="w-5 h-5 sm:w-6 sm:h-6"></i></div><div class="min-w-0"><p class="text-[11px] sm:text-xs text-slate-500 truncate">Total Pemain</p><h3 class="text-xl sm:text-2xl font-bold text-slate-900" id="stat-total-pemain">0</h3></div></div>
-                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3 sm:gap-4 min-w-0"><div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><i data-lucide="briefcase" class="w-5 h-5 sm:w-6 sm:h-6"></i></div><div class="min-w-0"><p class="text-[11px] sm:text-xs text-slate-500 truncate">Total Official</p><h3 class="text-xl sm:text-2xl font-bold text-slate-900" id="stat-total-official">0</h3></div></div>
-                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3 sm:gap-4 min-w-0"><div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><i data-lucide="shield-alert" class="w-5 h-5 sm:w-6 sm:h-6"></i></div><div class="min-w-0"><p class="text-[11px] sm:text-xs text-slate-500 truncate">Kiper (GK)</p><h3 class="text-xl sm:text-2xl font-bold text-slate-900" id="stat-gk">0</h3></div></div>
-                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3 sm:gap-4 min-w-0"><div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0"><i data-lucide="credit-card" class="w-5 h-5 sm:w-6 sm:h-6"></i></div><div class="min-w-0"><p class="text-[11px] sm:text-xs text-slate-500 truncate">ID Card Siap</p><h3 class="text-xl sm:text-2xl font-bold text-slate-900" id="stat-idcard">0</h3></div></div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3 sm:gap-4 min-w-0"><div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"><i data-lucide="users" class="w-5 h-5 sm:h-6 sm:h-6"></i></div><div class="min-w-0"><p class="text-[11px] sm:text-xs text-slate-500 truncate">Total Pemain</p><h3 class="text-xl sm:text-2xl font-bold text-slate-900" id="stat-total-pemain">0</h3></div></div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3 sm:gap-4 min-w-0"><div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><i data-lucide="briefcase" class="w-5 h-5 sm:h-6 sm:h-6"></i></div><div class="min-w-0"><p class="text-[11px] sm:text-xs text-slate-500 truncate">Total Official</p><h3 class="text-xl sm:text-2xl font-bold text-slate-900" id="stat-total-official">0</h3></div></div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3 sm:gap-4 min-w-0"><div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><i data-lucide="shield-alert" class="w-5 h-5 sm:h-6 sm:h-6"></i></div><div class="min-w-0"><p class="text-[11px] sm:text-xs text-slate-500 truncate">Kiper (GK)</p><h3 class="text-xl sm:text-2xl font-bold text-slate-900" id="stat-gk">0</h3></div></div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-3 sm:gap-4 min-w-0"><div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0"><i data-lucide="credit-card" class="w-5 h-5 sm:h-6 sm:h-6"></i></div><div class="min-w-0"><p class="text-[11px] sm:text-xs text-slate-500 truncate">ID Card Siap</p><h3 class="text-xl sm:text-2xl font-bold text-slate-900" id="stat-idcard">0</h3></div></div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -551,6 +551,56 @@
                 return false;
             }
             return true;
+        }
+
+        function ownerEmailNow() {
+            return normalizeEmail(auth.currentUser?.email || currentUser?.email || '');
+        }
+        function resolveWriteKey(preferredKey) {
+            const email = ownerEmailNow();
+            const emailKey = email ? generateAccountKey(email) : '';
+            if (isCurrentUserSuperAdmin()) return preferredKey || emailKey || activeAccountKey;
+            return emailKey || activeAccountKey || preferredKey;
+        }
+
+        async function saveTeamRecord(payload, id = '') {
+            const key = resolveWriteKey(activeAccountKey);
+            const email = ownerEmailNow();
+            if (!key || !email) throw new Error('Sesi login manajer tidak valid.');
+            const clean = cleanPayload({
+                ...payload,
+                ownerEmail: email,
+                ownerAccountKey: key,
+                updatedAt: new Date().toISOString()
+            });
+            if (id) {
+                await updateDoc(doc(db, 'artifacts', appId, 'users', key, 'teams', id), clean);
+                return id;
+            }
+            clean.status = 'pending';
+            clean.createdAt = new Date().toISOString();
+            const ref = await addDoc(collection(db, 'artifacts', appId, 'users', key, 'teams'), clean);
+            return ref.id;
+        }
+
+        async function saveMemberRecord(subcol, payload, id = '', targetKey = null) {
+            const key = resolveWriteKey(targetKey);
+            const email = ownerEmailNow();
+            if (!key || !email) throw new Error('Sesi login manajer tidak valid.');
+            const clean = cleanPayload({
+                ...payload,
+                ownerEmail: email,
+                ownerAccountKey: key,
+                updatedAt: new Date().toISOString()
+            });
+            if (id) {
+                await updateDoc(doc(db, 'artifacts', appId, 'users', key, subcol, id), clean);
+                return id;
+            }
+            clean.verified = false;
+            clean.createdAt = new Date().toISOString();
+            const ref = await addDoc(collection(db, 'artifacts', appId, 'users', key, subcol), clean);
+            return ref.id;
         }
 
         async function readDocFresh(ref) {
@@ -927,7 +977,6 @@
         };
         document.getElementById('form-team').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!auth.currentUser || !activeAccountKey) { showToast('Sesi login tidak valid.', 'error'); return; }
             const btn = document.getElementById('btn-save-team');
             btn.disabled = true;
             try {
@@ -938,7 +987,7 @@
                     showToast('Tim sudah terverifikasi Admin. Hubungi Admin untuk mengubah data.', 'warning');
                     return;
                 }
-                const payload = cleanPayload({
+                const savedId = await saveTeamRecord({
                     name: document.getElementById('team-name').value.trim(),
                     alias: document.getElementById('team-alias').value.trim(),
                     city: document.getElementById('team-city').value.trim(),
@@ -946,20 +995,11 @@
                     manager: document.getElementById('team-manager').value.trim(),
                     managerWa: document.getElementById('team-manager-wa').value.trim(),
                     address: document.getElementById('team-address').value.trim(),
-                    logo,
-                    ownerEmail: normalizeEmail(auth.currentUser.email),
-                    ownerAccountKey: activeAccountKey,
-                    updatedAt: new Date().toISOString()
-                });
-                if (id) {
-                    await updateDoc(doc(db, 'artifacts', appId, 'users', activeAccountKey, 'teams', id), payload);
-                } else {
-                    payload.status = 'pending';
-                    payload.createdAt = new Date().toISOString();
-                    const r = await addDoc(collection(db, 'artifacts', appId, 'users', activeAccountKey, 'teams'), payload);
-                    activeTeamId = r.id;
-                }
+                    logo
+                }, id);
+                activeTeamId = savedId;
                 showToast('Data tim berhasil disimpan.', 'success');
+                if (isCurrentUserSuperAdmin()) await refreshAdminTeamsOverview(false);
             } catch (err) {
                 console.error('Save team error:', err);
                 showToast(`Gagal menyimpan tim: ${err.code || err.message}`, 'error');
@@ -994,7 +1034,7 @@
 
         window.updatePlayerPositionOptions = () => { const sport = document.getElementById('player-sport-type').value; document.getElementById('player-position').innerHTML = (POSITIONS[sport] || POSITIONS['Sepak Bola']).map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join(''); };
         window.openPlayerModal = (pid = null, accKey = null) => {
-            const key = accKey || activeAccountKey, p = pid ? playersList.find(x => x.id === pid && (x._ownerAccountKey || activeAccountKey) === key) : null;
+            const key = resolveWriteKey(accKey), p = pid ? playersList.find(x => x.id === pid && (x._ownerAccountKey || activeAccountKey) === key) : null;
             if (!isCurrentUserSuperAdmin() && p?.verified === true) {
                 showToast('Pemain sudah terverifikasi Admin dan terkunci.', 'warning');
                 return;
@@ -1017,14 +1057,14 @@
         window.closePlayerModal = () => document.getElementById('player-modal').classList.add('hidden');
         document.getElementById('form-player').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const key = document.getElementById('player-target-acc-key').value || activeAccountKey;
+            const key = resolveWriteKey(document.getElementById('player-target-acc-key').value);
             const teamId = document.getElementById('player-team-id').value;
             if (!key || !teamId) { showToast('Pilih tim terlebih dahulu.', 'warning'); return; }
             const btn = document.getElementById('btn-save-player');
             btn.disabled = true;
             try {
                 const id = document.getElementById('player-id').value;
-                const payload = cleanPayload({
+                await saveMemberRecord('players', {
                     teamId,
                     name: document.getElementById('player-name').value.trim(),
                     number: document.getElementById('player-number').value.trim(),
@@ -1035,16 +1075,8 @@
                     physique: document.getElementById('player-physique').value.trim(),
                     photo: document.getElementById('player-photo').value || '',
                     doc: document.getElementById('player-doc').value || '',
-                    akteKk: document.getElementById('player-akte-kk').value || '',
-                    updatedAt: new Date().toISOString()
-                });
-                if (id) {
-                    await updateDoc(doc(db, 'artifacts', appId, 'users', key, 'players', id), payload);
-                } else {
-                    payload.verified = false;
-                    payload.createdAt = new Date().toISOString();
-                    await addDoc(collection(db, 'artifacts', appId, 'users', key, 'players'), payload);
-                }
+                    akteKk: document.getElementById('player-akte-kk').value || ''
+                }, id, key);
                 closePlayerModal();
                 showToast('Pemain berhasil disimpan.', 'success');
                 if (isCurrentUserSuperAdmin()) await refreshAdminTeamsOverview(false);
@@ -1056,7 +1088,7 @@
             }
         });
         window.deletePlayer = async (id, accKey) => {
-            const key = accKey || activeAccountKey;
+            const key = resolveWriteKey(accKey);
             const p = playersList.find(x => x.id === id && (x._ownerAccountKey || activeAccountKey) === key);
             if (!isCurrentUserSuperAdmin() && p?.verified === true) { showToast('Pemain sudah terverifikasi Admin.', 'warning'); return; }
             if (!await showConfirm('Hapus Pemain', 'Hapus pemain?')) return;
@@ -1079,7 +1111,7 @@
         };
 
         window.openOfficialModal = (oid = null, accKey = null) => {
-            const key = accKey || activeAccountKey, o = oid ? officialsList.find(x => x.id === oid && (x._ownerAccountKey || activeAccountKey) === key) : null;
+            const key = resolveWriteKey(accKey), o = oid ? officialsList.find(x => x.id === oid && (x._ownerAccountKey || activeAccountKey) === key) : null;
             if (!isCurrentUserSuperAdmin() && o?.verified === true) {
                 showToast('Official sudah terverifikasi Admin dan terkunci.', 'warning');
                 return;
@@ -1099,29 +1131,21 @@
         window.closeOfficialModal = () => document.getElementById('official-modal').classList.add('hidden');
         document.getElementById('form-official').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const key = document.getElementById('official-target-acc-key').value || activeAccountKey;
+            const key = resolveWriteKey(document.getElementById('official-target-acc-key').value);
             const teamId = document.getElementById('official-team-select').value || document.getElementById('official-target-team-id').value || activeTeamId || '';
             if (!key || !teamId) { showToast('Pilih tim terlebih dahulu.', 'warning'); return; }
             const btn = document.getElementById('btn-save-official');
             btn.disabled = true;
             try {
                 const id = document.getElementById('official-id').value;
-                const payload = cleanPayload({
+                await saveMemberRecord('officials', {
                     teamId,
                     name: document.getElementById('official-name').value.trim(),
                     role: document.getElementById('official-role').value,
                     license: document.getElementById('official-license').value.trim(),
                     phone: document.getElementById('official-phone').value.trim(),
-                    photo: document.getElementById('official-photo').value || '',
-                    updatedAt: new Date().toISOString()
-                });
-                if (id) {
-                    await updateDoc(doc(db, 'artifacts', appId, 'users', key, 'officials', id), payload);
-                } else {
-                    payload.verified = false;
-                    payload.createdAt = new Date().toISOString();
-                    await addDoc(collection(db, 'artifacts', appId, 'users', key, 'officials'), payload);
-                }
+                    photo: document.getElementById('official-photo').value || ''
+                }, id, key);
                 closeOfficialModal();
                 showToast('Official berhasil disimpan.', 'success');
                 if (isCurrentUserSuperAdmin()) await refreshAdminTeamsOverview(false);
@@ -1133,7 +1157,7 @@
             }
         });
         window.deleteOfficial = async (id, accKey) => {
-            const key = accKey || activeAccountKey;
+            const key = resolveWriteKey(accKey);
             const o = officialsList.find(x => x.id === id && (x._ownerAccountKey || activeAccountKey) === key);
             if (!isCurrentUserSuperAdmin() && o?.verified === true) { showToast('Official sudah terverifikasi Admin.', 'warning'); return; }
             if (!await showConfirm('Hapus Official', 'Hapus official?')) return;
